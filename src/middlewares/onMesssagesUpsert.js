@@ -27,16 +27,49 @@ import { handleAfkReferences } from "./afkHandler.js";
 import { onGroupParticipantsUpdate } from "./onGroupParticipantsUpdate.js";
 import { handleAntiPhotoSpam } from "../utils/antiPhotoSpam.js";
 
+function normalizeId(jid) {
+  if (!jid) return "";
+  return String(jid).split(":")[0].split("@")[0].trim();
+}
+
+function unwrapMessage(message) {
+  if (!message) return null;
+  if (message.ephemeralMessage?.message) {
+    return unwrapMessage(message.ephemeralMessage.message);
+  }
+  if (message.viewOnceMessage?.message) {
+    return unwrapMessage(message.viewOnceMessage.message);
+  }
+  if (message.viewOnceMessageV2?.message) {
+    return unwrapMessage(message.viewOnceMessageV2.message);
+  }
+  if (message.documentWithCaptionMessage?.message) {
+    return unwrapMessage(message.documentWithCaptionMessage.message);
+  }
+  return message;
+}
+
 function isMentionOrReplyToMe(webMessage, socket) {
   if (!webMessage?.message || webMessage.key?.fromMe) return false;
 
-  const myIds = [socket?.user?.id, socket?.user?.lid, BOT_LID, OWNER_LID]
-    .filter(Boolean)
-    .map((id) => String(id).split(":")[0].split("@")[0]);
+  const myIds = new Set(
+    [
+      socket?.user?.id,
+      socket?.user?.lid,
+      socket?.authState?.creds?.me?.id,
+      socket?.authState?.creds?.me?.lid,
+      BOT_LID,
+      OWNER_LID,
+    ]
+      .map(normalizeId)
+      .filter(Boolean),
+  );
 
-  if (!myIds.length) return false;
+  if (!myIds.size) return false;
 
-  const msg = webMessage.message;
+  const msg = unwrapMessage(webMessage.message);
+  if (!msg) return false;
+
   const content =
     msg.extendedTextMessage ||
     msg.imageMessage ||
@@ -44,23 +77,17 @@ function isMentionOrReplyToMe(webMessage, socket) {
     msg.audioMessage ||
     msg.stickerMessage ||
     msg.documentMessage ||
-    msg.ephemeralMessage?.message?.extendedTextMessage ||
-    msg.viewOnceMessage?.message?.extendedTextMessage ||
-    msg.viewOnceMessageV2?.message?.extendedTextMessage ||
+    msg.reactionMessage ||
     null;
 
-  const ctx = content?.contextInfo;
+  const ctx = content?.contextInfo || msg.contextInfo;
   if (!ctx) return false;
 
-  const mentioned = (ctx.mentionedJid || []).map(
-    (jid) => String(jid).split(":")[0].split("@")[0],
-  );
-  const isMentioned = mentioned.some((id) => myIds.includes(id));
+  const mentioned = (ctx.mentionedJid || []).map(normalizeId);
+  const isMentioned = mentioned.some((id) => myIds.has(id));
 
-  const quotedParticipant = String(ctx.participant || "")
-    .split(":")[0]
-    .split("@")[0];
-  const isReplyToMe = Boolean(quotedParticipant) && myIds.includes(quotedParticipant);
+  const quotedParticipant = normalizeId(ctx.participant);
+  const isReplyToMe = Boolean(quotedParticipant) && myIds.has(quotedParticipant);
 
   return isMentioned || isReplyToMe;
 }
@@ -100,9 +127,9 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
         continue;
       }
 
-      // Marca como lida apenas mensagens novas que mencionam (@) ou respondem você/o bot
+      // Marca como lida rapidamente apenas mensagens novas que mencionam (@) ou respondem você/o bot
       if (isMentionOrReplyToMe(webMessage, socket)) {
-        const delayMs = 1500 + Math.floor(Math.random() * 2500);
+        const delayMs = 400 + Math.floor(Math.random() * 500);
         setTimeout(() => {
           socket.readMessages([webMessage.key]).catch(() => {});
         }, delayMs);
