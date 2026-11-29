@@ -45,6 +45,16 @@ export function menuMessage(groupJid) {
 ┗═══─「⚜️」─═══
 
 
+╭══─「 Stickers 」─══
+┃
+┠ ${prefix}sticker
+┠ ${prefix}sticker-audio
+┠ ${prefix}rename
+┠ ${prefix}toimg
+┃
+┗═══─「⚜️」─═══
+
+
 ╭══─「 Parcerias 」─══
 ┃
 ┠ ${prefix}newgen
