@@ -27,8 +27,8 @@ import { getRandomName, getRandomNumber } from "../utils/index.js";
 
 const execFileAsync = promisify(execFile);
 const AUDIO_MIMETYPE = "audio/ogg; codecs=opus";
-const MAX_STICKER_BYTES = 850 * 1024;
-const MAX_SECONDS = 8;
+const MAX_STICKER_BYTES = 950 * 1024;
+const MAX_SECONDS = 12;
 
 const STICKER_METADATA = {
   username: "Sticker feito em Shanks Bot",
@@ -40,6 +40,7 @@ const STICKER_AUDIO_FIELD = 26;
 const STICKER_AUDIO_TAG = (STICKER_AUDIO_FIELD << 3) | 2;
 const PATCHED = Symbol.for("shanksbot.sound-sticker.encode-patched");
 const pendingAudio = new Map();
+const inFlightMessages = new Set();
 
 const keyOf = (hash) => Buffer.from(hash).toString("base64");
 
@@ -148,11 +149,12 @@ function stickerFilter(fps) {
 
 async function createWebp(videoPath, outputPath, duration) {
   const presets = [
-    { fps: 15, quality: 65 },
-    { fps: 15, quality: 45 },
-    { fps: 12, quality: 35 },
-    { fps: 12, quality: 25 },
-    { fps: 10, quality: 20 },
+    { fps: 14, quality: 55 },
+    { fps: 12, quality: 42 },
+    { fps: 12, quality: 30 },
+    { fps: 10, quality: 24 },
+    { fps: 10, quality: 16 },
+    { fps: 8, quality: 14 },
   ];
 
   for (const preset of presets) {
@@ -311,16 +313,23 @@ async function sendSoundSticker(socket, chatJid, webpPath, oggPath, seconds, quo
 export async function createSoundSticker(paramsHandler) {
   const { socket, webMessage, downloadVideo } = paramsHandler;
 
-  const inputPath = await downloadVideo(webMessage, getRandomName());
-  if (!inputPath || !fs.existsSync(inputPath)) {
-    throw new Error("Não consegui baixar o vídeo enviado ou citado.");
+  const messageId = webMessage?.key?.id;
+  if (messageId) {
+    if (inFlightMessages.has(messageId)) return;
+    inFlightMessages.add(messageId);
   }
 
+  let inputPath = null;
   const rawWebpPath = path.resolve(TEMP_DIR, getRandomName("webp"));
   let finalWebpPath = null;
   const oggPath = path.resolve(TEMP_DIR, getRandomName("ogg"));
 
   try {
+    inputPath = await downloadVideo(webMessage, getRandomName());
+    if (!inputPath || !fs.existsSync(inputPath)) {
+      throw new Error("Não consegui baixar o vídeo enviado ou citado.");
+    }
+
     const { duration } = await inspectVideo(inputPath);
 
     await createWebp(inputPath, rawWebpPath, duration);
@@ -336,6 +345,10 @@ export async function createSoundSticker(paramsHandler) {
       webMessage
     );
   } finally {
+    if (messageId) {
+      inFlightMessages.delete(messageId);
+    }
+
     await Promise.all(
       [inputPath, rawWebpPath, finalWebpPath, oggPath]
         .filter(Boolean)
