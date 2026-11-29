@@ -36,6 +36,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}anti-event (1/0)
 ┠ ${prefix}anti-product (1/0)
 ┠ ${prefix}anti-status-grupo (1/0)
+┠ ${prefix}anti-spam-foto
 ┃
 ┠─Essas mensagens bloqueiam a ação
 ┃ selecionada e dá ban na hora em
