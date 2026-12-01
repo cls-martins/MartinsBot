@@ -13,6 +13,7 @@
  * o que está fazendo.
  *
  */
+
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
@@ -53,9 +54,6 @@ const logger = pino(
 logger.level = "error";
 
 const msgRetryCounterCache = new NodeCache();
-let isReconnecting = false;
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function formatPairingCode(code) {
   if (!code) return code;
@@ -92,48 +90,32 @@ export async function connect() {
     connectTimeoutMs: 20_000,
     keepAliveIntervalMs: 30_000,
     maxMsgRetryCount: 5,
-    markOnlineOnConnect: false,
+    markOnlineOnConnect: true,
     syncFullHistory: false,
     emitOwnEvents: false,
     msgRetryCounterCache,
     shouldSyncHistoryMessage: () => false,
   });
 
-  socket.ev.on("creds.update", saveCreds);
-
-  let isPromptingPhone = false;
-
   if (!socket.authState.creds.registered) {
-    isPromptingPhone = true;
     clearScreenWithBanner();
     console.log(
       'Informe o número do bot (SP/RJ exigem 9º dígito). \nExemplo: "+5511912345678", demais estados: "+554112345678":',
     );
 
     const phoneNumber = await question("Número: ");
-    isPromptingPhone = false;
 
-    const cleanPhone = onlyNumbers(phoneNumber);
-
-    if (!cleanPhone) {
+    if (!phoneNumber) {
       errorLog(
         'Número de telefone inválido! Tente novamente com o comando "npm start".',
       );
+
       process.exit(1);
     }
 
-    try {
-      await sleep(2000);
-      const code = await socket.requestPairingCode(cleanPhone);
-      console.log(`\nCódigo de pareamento: ${formatPairingCode(code)}`);
-    } catch (err) {
-      errorLog(
-        `Falha ao solicitar código de pareamento: ${err?.message || err}`,
-      );
-      warningLog(
-        "Dica: se a pasta de auth tinha sessão antiga, limpe-a ou tente novamente em alguns segundos.",
-      );
-    }
+    const code = await socket.requestPairingCode(onlyNumbers(phoneNumber));
+
+    console.log(`Código de pareamento: ${formatPairingCode(code)}`);
   }
 
   socket.ev.on("connection.update", async (update) => {
@@ -156,74 +138,77 @@ export async function connect() {
             );
             badMacHandler.clearProblematicSessionFiles();
             badMacHandler.resetErrorCount();
+
+            const newSocket = await connect();
+            load(newSocket);
+            return;
           }
         }
       }
 
       if (statusCode === DisconnectReason.loggedOut) {
-        errorLog("Bot desconectado! Apague a sessão e reconecte.");
-        return;
-      }
+        errorLog("Bot desconectado!");
+      } else {
+        switch (statusCode) {
+          case DisconnectReason.badSession:
+            warningLog("Sessão inválida!");
 
-      switch (statusCode) {
-        case DisconnectReason.badSession:
-          warningLog("Sessão inválida!");
-          break;
-        case DisconnectReason.connectionClosed:
-          warningLog("Conexão fechada!");
-          break;
-        case DisconnectReason.connectionLost:
-          warningLog("Conexão perdida!");
-          break;
-        case DisconnectReason.connectionReplaced:
-          warningLog("Conexão substituída!");
-          break;
-        case DisconnectReason.multideviceMismatch:
-          warningLog("Dispositivo incompatível!");
-          break;
-        case DisconnectReason.forbidden:
-          warningLog("Conexão proibida!");
-          break;
-        case DisconnectReason.restartRequired:
-          infoLog("Reiniciando conexão...");
-          break;
-        case DisconnectReason.unavailableService:
-          warningLog("Serviço indisponível!");
-          break;
-      }
-
-      if (!isReconnecting && !isPromptingPhone) {
-        isReconnecting = true;
-        try {
-          await sleep(2000);
-          const newSocket = await connect();
-          load(newSocket);
-        } finally {
-          isReconnecting = false;
+            const sessionError = new Error("Bad session detected");
+            if (badMacHandler.handleError(sessionError, "badSession")) {
+              if (badMacHandler.hasReachedLimit()) {
+                warningLog(
+                  "Limite de erros de sessão atingido. Limpando arquivos de sessão...",
+                );
+                badMacHandler.clearProblematicSessionFiles();
+                badMacHandler.resetErrorCount();
+              }
+            }
+            break;
+          case DisconnectReason.connectionClosed:
+            warningLog("Conexão fechada!");
+            break;
+          case DisconnectReason.connectionLost:
+            warningLog("Conexão perdida!");
+            break;
+          case DisconnectReason.connectionReplaced:
+            warningLog("Conexão substituída!");
+            break;
+          case DisconnectReason.multideviceMismatch:
+            warningLog("Dispositivo incompatível!");
+            break;
+          case DisconnectReason.forbidden:
+            warningLog("Conexão proibida!");
+            break;
+          case DisconnectReason.restartRequired:
+            infoLog('Me reinicie por favor! Digite "npm start".');
+            break;
+          case DisconnectReason.unavailableService:
+            warningLog("Serviço indisponível!");
+            break;
         }
+
+        const newSocket = await connect();
+        load(newSocket);
       }
     } else if (connection === "open") {
-      isReconnecting = false;
-      if (!isPromptingPhone) {
-        clearScreenWithBanner();
-        successLog("✅ Bot iniciado com sucesso!");
-        successLog("Fui conectado com sucesso!");
-        infoLog("Versão do WhatsApp Web: " + version.join("."));
-        successLog(
-          `✅ Estou pronto para uso! 
+      clearScreenWithBanner();
+      successLog("✅ Bot iniciado com sucesso!");
+      successLog("Fui conectado com sucesso!");
+      infoLog("Versão do WhatsApp Web: " + version.join("."));
+      successLog(
+        `✅ Estou pronto para uso! 
 Verifique o prefixo, digitando a palavra "prefixo" no WhatsApp. 
 O prefixo padrão definido no config.js é ${PREFIX}`,
-        );
-      }
+      );
       badMacHandler.resetErrorCount();
     } else if (connection === "connecting") {
-      if (!isPromptingPhone) {
-        infoLog("Conectando...");
-      }
-    } else if (!isPromptingPhone) {
+      infoLog("Conectando...");
+    } else {
       infoLog("Atualizando conexão...");
     }
   });
+
+  socket.ev.on("creds.update", saveCreds);
 
   return socket;
 }
