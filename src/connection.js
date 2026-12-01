@@ -1,36 +1,28 @@
+
 /**
- * Script de
- * inicialização do bot.
- *
- * Este script é
- * responsável por
- * iniciar a conexão
- * com o WhatsApp.
- *
- * Não é recomendado alterar
- * este arquivo,
- * a menos que você saiba
- * o que está fazendo.
- *
+ * Inicialização e conexão do ShanksBot.
  */
 
 import makeWASocket, {
   DisconnectReason,
-  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   isJidBroadcast,
   isJidNewsletter,
   isJidStatusBroadcast,
   useMultiFileAuthState,
 } from "baileys";
+
 import NodeCache from "node-cache";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pino from "pino";
+
 import { PREFIX, TEMP_DIR } from "./config.js";
 import { load } from "./loader.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
 import { onlyNumbers, question } from "./utils/index.js";
+
 import {
   bannerLog,
   errorLog,
@@ -47,7 +39,9 @@ if (!fs.existsSync(TEMP_DIR)) {
 }
 
 const logger = pino(
-  { timestamp: () => `,"time":"${new Date().toJSON()}"` },
+  {
+    timestamp: () => `,"time":"${new Date().toJSON()}"`,
+  },
   pino.destination(path.join(TEMP_DIR, "wa-logs.txt")),
 );
 
@@ -55,15 +49,48 @@ logger.level = "error";
 
 const msgRetryCounterCache = new NodeCache();
 
+let isReconnecting = false;
+
+const sleep = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
 function formatPairingCode(code) {
   if (!code) return code;
 
-  return code?.match(/.{1,4}/g)?.join("-") || code;
+  return code.match(/.{1,4}/g)?.join("-") || code;
 }
 
 function clearScreenWithBanner() {
   console.clear();
   bannerLog();
+}
+
+function printDisconnectDetails(error) {
+  console.log("\n========== DETALHES DA DESCONEXÃO ==========");
+
+  console.log("Erro:", error?.message || "Não informado");
+
+  console.log(
+    "Status:",
+    error?.output?.statusCode || "Não informado",
+  );
+
+  console.log(
+    "Dados:",
+    error?.output?.payload || "Não informado",
+  );
+
+  console.log(
+    "Causa:",
+    error?.cause || "Não informada",
+  );
+
+  console.log(
+    "Stack:",
+    error?.stack || "Não disponível",
+  );
+
+  console.log("============================================\n");
 }
 
 export async function connect() {
@@ -75,49 +102,109 @@ export async function connect() {
     "baileys",
   );
 
-  const { state, saveCreds } = await useMultiFileAuthState(baileysFolder);
+  const { state, saveCreds } =
+    await useMultiFileAuthState(baileysFolder);
 
-  const { version } = await fetchLatestBaileysVersion();
+  // Consulta a versão do WhatsApp Web.
+  const {
+    version,
+    isLatest,
+    error: versionError,
+  } = await fetchLatestWaWebVersion();
+
+  if (isLatest) {
+    successLog(
+      `Versão do WhatsApp Web: ${version.join(".")}`,
+    );
+  } else {
+    warningLog(
+      `Não foi possível consultar a versão atual: ${
+        versionError?.message || "erro desconhecido"
+      }`,
+    );
+
+    warningLog(
+      `Utilizando versão alternativa: ${version.join(".")}`,
+    );
+  }
 
   const socket = makeWASocket({
     version,
     logger,
+
+    auth: state,
+
     defaultQueryTimeoutMs: undefined,
     retryRequestDelayMs: 5000,
-    auth: state,
+
     shouldIgnoreJid: (jid) =>
-      isJidBroadcast(jid) || isJidStatusBroadcast(jid) || isJidNewsletter(jid),
+      isJidBroadcast(jid) ||
+      isJidStatusBroadcast(jid) ||
+      isJidNewsletter(jid),
+
     connectTimeoutMs: 20_000,
     keepAliveIntervalMs: 30_000,
     maxMsgRetryCount: 5,
-    markOnlineOnConnect: true,
+
+    markOnlineOnConnect: false,
+
     syncFullHistory: false,
     emitOwnEvents: false,
     msgRetryCounterCache,
     shouldSyncHistoryMessage: () => false,
   });
 
-  if (!socket.authState.creds.registered) {
-    clearScreenWithBanner();
+  // Diagnóstico direto do WebSocket.
+  socket.ws.on("error", (error) => {
+    console.log("\n[WEBSOCKET ERROR]");
+    console.log("Mensagem:", error?.message);
+    console.log("Código:", error?.code);
+    console.log("Stack:", error?.stack);
+  });
+
+  socket.ws.on("close", (code, reason) => {
+    console.log("\n[WEBSOCKET CLOSE]");
+    console.log("Código:", code);
     console.log(
-      'Informe o número do bot (SP/RJ exigem 9º dígito). \nExemplo: "+5511912345678", demais estados: "+554112345678":',
+      "Motivo:",
+      reason?.toString() || "Não informado",
+    );
+  });
+
+  socket.ws.on("open", () => {
+    console.log("\n[WEBSOCKET OPEN] Conexão WebSocket aberta.");
+  });
+
+  socket.ev.on("creds.update", saveCreds);
+
+  let isPromptingPhone = false;
+  let isRequestingPairingCode = false;
+  let phoneNumber = null;
+
+  // Solicita o número se ainda não houver sessão registrada.
+  if (!state.creds.registered) {
+    isPromptingPhone = true;
+
+    clearScreenWithBanner();
+
+    console.log(
+      'Informe o número do bot (SP/RJ exigem 9º dígito).\n' +
+      'Exemplo: "+5511912345678", demais estados: "+554112345678":',
     );
 
-    const phoneNumber = await question("Número: ");
+    const input = await question("Número: ");
 
-    if (!phoneNumber) {
-      errorLog(
-        'Número de telefone inválido! Tente novamente com o comando "npm start".',
-      );
+    phoneNumber = onlyNumbers(input);
 
+    isPromptingPhone = false;
+
+    if (!phoneNumber || phoneNumber.length < 10) {
+      errorLog("Número de telefone inválido!");
       process.exit(1);
     }
-
-    const code = await socket.requestPairingCode(onlyNumbers(phoneNumber));
-
-    console.log(`Código de pareamento: ${formatPairingCode(code)}`);
   }
 
+  // Registra os eventos antes de solicitar o código.
   socket.ev.on("connection.update", async (update) => {
     const { connection, lastDisconnect } = update;
 
@@ -125,90 +212,165 @@ export async function connect() {
       const error = lastDisconnect?.error;
       const statusCode = error?.output?.statusCode;
 
+      errorLog("Conexão encerrada!");
+
+      printDisconnectDetails(error);
+
       if (
         error?.message?.includes("Bad MAC") ||
         error?.toString()?.includes("Bad MAC")
       ) {
-        errorLog("Bad MAC error na desconexão detectado");
+        errorLog("Bad MAC error detectado.");
 
         if (badMacHandler.handleError(error, "connection.update")) {
           if (badMacHandler.hasReachedLimit()) {
             warningLog(
-              "Limite de erros Bad MAC atingido. Limpando arquivos de sessão problemáticos...",
+              "Limite de erros Bad MAC atingido. Limpando arquivos problemáticos...",
             );
+
             badMacHandler.clearProblematicSessionFiles();
             badMacHandler.resetErrorCount();
-
-            const newSocket = await connect();
-            load(newSocket);
-            return;
           }
         }
       }
 
       if (statusCode === DisconnectReason.loggedOut) {
-        errorLog("Bot desconectado!");
-      } else {
-        switch (statusCode) {
-          case DisconnectReason.badSession:
-            warningLog("Sessão inválida!");
-
-            const sessionError = new Error("Bad session detected");
-            if (badMacHandler.handleError(sessionError, "badSession")) {
-              if (badMacHandler.hasReachedLimit()) {
-                warningLog(
-                  "Limite de erros de sessão atingido. Limpando arquivos de sessão...",
-                );
-                badMacHandler.clearProblematicSessionFiles();
-                badMacHandler.resetErrorCount();
-              }
-            }
-            break;
-          case DisconnectReason.connectionClosed:
-            warningLog("Conexão fechada!");
-            break;
-          case DisconnectReason.connectionLost:
-            warningLog("Conexão perdida!");
-            break;
-          case DisconnectReason.connectionReplaced:
-            warningLog("Conexão substituída!");
-            break;
-          case DisconnectReason.multideviceMismatch:
-            warningLog("Dispositivo incompatível!");
-            break;
-          case DisconnectReason.forbidden:
-            warningLog("Conexão proibida!");
-            break;
-          case DisconnectReason.restartRequired:
-            infoLog('Me reinicie por favor! Digite "npm start".');
-            break;
-          case DisconnectReason.unavailableService:
-            warningLog("Serviço indisponível!");
-            break;
-        }
-
-        const newSocket = await connect();
-        load(newSocket);
+        errorLog(
+          "WhatsApp desconectado permanentemente. Verifique a sessão.",
+        );
+        return;
       }
-    } else if (connection === "open") {
+
+      switch (statusCode) {
+        case DisconnectReason.badSession:
+          warningLog("Sessão inválida!");
+          break;
+
+        case DisconnectReason.connectionClosed:
+          warningLog("Conexão fechada!");
+          break;
+
+        case DisconnectReason.connectionLost:
+          warningLog("Conexão perdida!");
+          break;
+
+        case DisconnectReason.connectionReplaced:
+          warningLog("Conexão substituída!");
+          break;
+
+        case DisconnectReason.multideviceMismatch:
+          warningLog("Dispositivo incompatível!");
+          break;
+
+        case DisconnectReason.forbidden:
+          warningLog("Conexão proibida!");
+          break;
+
+        case DisconnectReason.restartRequired:
+          infoLog("WhatsApp solicitou reinicialização.");
+          break;
+
+        case DisconnectReason.unavailableService:
+          warningLog("Serviço indisponível!");
+          break;
+      }
+
+      // Não inicia outra conexão enquanto solicita o pareamento.
+      if (
+        !isReconnecting &&
+        !isPromptingPhone &&
+        !isRequestingPairingCode
+      ) {
+        isReconnecting = true;
+
+        try {
+          await sleep(3000);
+
+          const newSocket = await connect();
+
+          load(newSocket);
+        } catch (reconnectError) {
+          errorLog(
+            `Erro na reconexão: ${
+              reconnectError?.message || reconnectError
+            }`,
+          );
+        } finally {
+          isReconnecting = false;
+        }
+      }
+
+      return;
+    }
+
+    if (connection === "open") {
+      isReconnecting = false;
+
       clearScreenWithBanner();
-      successLog("✅ Bot iniciado com sucesso!");
-      successLog("Fui conectado com sucesso!");
-      infoLog("Versão do WhatsApp Web: " + version.join("."));
-      successLog(
-        `✅ Estou pronto para uso! 
-Verifique o prefixo, digitando a palavra "prefixo" no WhatsApp. 
-O prefixo padrão definido no config.js é ${PREFIX}`,
+
+      successLog("Bot iniciado com sucesso!");
+      successLog("Conectado ao WhatsApp!");
+
+      infoLog(
+        "Versão do WhatsApp Web: " + version.join("."),
       );
+
+      successLog(
+        `Estou pronto para uso!\n` +
+        `Verifique o prefixo digitando "prefixo" no WhatsApp.\n` +
+        `Prefixo atual: ${PREFIX}`,
+      );
+
       badMacHandler.resetErrorCount();
-    } else if (connection === "connecting") {
-      infoLog("Conectando...");
-    } else {
-      infoLog("Atualizando conexão...");
+
+      return;
+    }
+
+    if (connection === "connecting") {
+      infoLog("Conectando ao WhatsApp...");
     }
   });
 
-  socket.ev.on("creds.update", saveCreds);
+  // Solicita o código somente depois de o WebSocket abrir.
+  if (phoneNumber) {
+    isRequestingPairingCode = true;
+
+    try {
+      infoLog(
+        "Aguardando a abertura do WebSocket do WhatsApp...",
+      );
+
+      await socket.waitForSocketOpen();
+
+      infoLog(
+        "WebSocket aberto. Solicitando código de pareamento...",
+      );
+
+      const code = await socket.requestPairingCode(phoneNumber);
+
+      console.log(
+        `\nCódigo de pareamento: ${formatPairingCode(code)}\n`,
+      );
+
+      successLog(
+        "Código gerado! Insira-o em Dispositivos conectados no WhatsApp.",
+      );
+    } catch (error) {
+      errorLog(
+        `Falha ao solicitar código: ${
+          error?.message || error
+        }`,
+      );
+
+      printDisconnectDetails(error);
+
+      warningLog(
+        "Não foi possível gerar o código. Consulte os detalhes acima.",
+      );
+    } finally {
+      isRequestingPairingCode = false;
+    }
+  }
 
   return socket;
 }
