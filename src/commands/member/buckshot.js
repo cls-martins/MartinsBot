@@ -11,7 +11,6 @@ const MAX_ITEMS = 4;
 const INITIAL_HP = 3;
 const MAX_HP = 4;
 
-// Caracteres invisíveis que ativam o botão "Ler mais" no WhatsApp
 const READ_MORE = "\u200B".repeat(4000);
 
 const ITEMS = [
@@ -36,8 +35,11 @@ const ITEMS = [
   },
 ];
 
-// Salas ativas por grupo (remoteJid -> sala)
 const rooms = new Map();
+
+function getItemMeta(key) {
+  return ITEMS.find((i) => i.key === key) || { key, label: key, aliases: [key] };
+}
 
 function extractDigits(value) {
   const beforeAt = String(value || "").split("@")[0].split(":")[0];
@@ -71,32 +73,71 @@ function extractPushName(props) {
   return "";
 }
 
-function resolveDisplayLabel(jid, players = []) {
-  const norm = normalizeJid(jid);
-  const digits = extractDigits(norm);
+// Vincula JID (@s.whatsapp.net) e LID (@lid) do membro pelo groupMetadata para nunca falhar na marcação
+async function resolvePlayerAliases(socket, groupJid, rawIds = []) {
+  const aliasSet = new Set();
+  const digitSet = new Set();
 
-  const found = players.find((p) => {
-    if (!p?.jid) return false;
-    if (normalizeJid(p.jid) === norm) return true;
-    const pDigits = extractDigits(p.jid);
-    return Boolean(digits && pDigits && digits === pDigits);
-  });
-
-  if (found?.name) {
-    return `@${found.name}`;
+  for (const id of rawIds) {
+    const norm = normalizeJid(id);
+    if (norm) {
+      aliasSet.add(norm);
+      const d = extractDigits(norm);
+      if (d) digitSet.add(d);
+    }
   }
 
-  // Se for um LID gigante (ex: 30658164457495), evita exibir um número enorme sem sentido quando não há nome
-  const baseId = digits || norm.split("@")[0].split(":")[0];
-  return `@${baseId}`;
+  try {
+    if (socket?.groupMetadata && groupJid?.endsWith("@g.us")) {
+      const meta = await socket.groupMetadata(groupJid);
+      const participants = meta?.participants || [];
+      for (const p of participants) {
+        const pIds = [p.id, p.jid, p.lid].map(normalizeJid).filter(Boolean);
+        const pDigits = pIds.map(extractDigits).filter(Boolean);
+        const matches =
+          pIds.some((id) => aliasSet.has(id)) ||
+          pDigits.some((d) => digitSet.has(d));
+
+        if (matches) {
+          for (const id of pIds) aliasSet.add(id);
+          for (const d of pDigits) digitSet.add(d);
+        }
+      }
+    }
+  } catch {
+    // Segue normalmente se groupMetadata falhar
+  }
+
+  return {
+    aliases: Array.from(aliasSet),
+    digits: Array.from(digitSet),
+  };
+}
+
+function playerMatchesId(player, rawId) {
+  if (!player || !rawId) return false;
+  const norm = normalizeJid(rawId);
+  const digits = extractDigits(norm);
+
+  if (norm && (player.aliases || [player.jid]).includes(norm)) {
+    return true;
+  }
+  if (digits && (player.digits || [extractDigits(player.jid)]).includes(digits)) {
+    return true;
+  }
+  return false;
 }
 
 function formatTag(jidOrPlayer, players = []) {
   if (jidOrPlayer && typeof jidOrPlayer === "object") {
     if (jidOrPlayer.name) return `@${jidOrPlayer.name}`;
-    return resolveDisplayLabel(jidOrPlayer.jid, players);
+    const base = extractDigits(jidOrPlayer.jid) || jidOrPlayer.jid.split("@")[0];
+    return `@${base}`;
   }
-  return resolveDisplayLabel(jidOrPlayer, players);
+  const found = players.find((p) => playerMatchesId(p, jidOrPlayer));
+  if (found?.name) return `@${found.name}`;
+  const base = extractDigits(jidOrPlayer) || String(jidOrPlayer || "").split("@")[0];
+  return `@${base}`;
 }
 
 function buildHelpMessage() {
@@ -115,15 +156,16 @@ function buildHelpMessage() {
     `- 🚬 *Cigarro:* Recupera 1 de vida.\n` +
     `- 🍺 *Cerveja:* Descarta/joga fora a bala atual da câmara.\n` +
     `- 🔌 *Inversor:* Troca o cartucho atual (vazio vira real e vice-versa).\n` +
-    `- ⛓️ *Algema:* Algema um rival para pular o próximo turno dele.\n` +
-    `- 💉 *Adrenalina:* Rouba 1 item da mochila de um rival para a sua.\n\n` +
+    `- ⛓️ *Algema:* Marque o rival (ou o número dele) para pular o próximo turno dele (\`${PREFIX}buckshot usar algema @fulano\`).\n` +
+    `- 💉 *Adrenalina:* Marque o rival (\`${PREFIX}buckshot usar adrenalina @fulano\`) e escolha qual item roubar com \`${PREFIX}buckshot roubar <número ou item>\`.\n\n` +
     `⚙️ *Comandos do Jogo:*\n` +
     `- \`${PREFIX}buckshot criar\` - Cria a mesa de jogo\n` +
     `- \`${PREFIX}buckshot entrar\` - Entra na mesa\n` +
     `- \`${PREFIX}buckshot iniciar\` - Começa a partida\n` +
     `- \`${PREFIX}buckshot self\` - Atira em si mesmo\n` +
-    `- \`${PREFIX}buckshot @fulano\` - Atira em um rival\n` +
-    `- \`${PREFIX}buckshot usar [item]\` - Usa um poder\n` +
+    `- \`${PREFIX}buckshot @fulano\` (ou número) - Atira em um rival\n` +
+    `- \`${PREFIX}buckshot usar [item] [@fulano]\` - Usa um poder\n` +
+    `- \`${PREFIX}buckshot roubar <número ou item>\` - Escolhe o item com Adrenalina\n` +
     `- \`${PREFIX}buckshot fechar\` - Encerra e limpa qualquer sala/partida aberta`
   );
 }
@@ -150,50 +192,62 @@ function collectRawMentions(props) {
   }
 
   const msg = props.webMessage?.message;
-  const ctxMentions =
-    msg?.extendedTextMessage?.contextInfo?.mentionedJid ||
-    msg?.imageMessage?.contextInfo?.mentionedJid ||
-    msg?.videoMessage?.contextInfo?.mentionedJid ||
-    [];
-
-  if (Array.isArray(ctxMentions)) {
-    for (const j of ctxMentions) {
-      const norm = normalizeJid(j);
-      if (norm) set.add(norm);
+  for (const content of Object.values(msg || {})) {
+    const ctx = content?.contextInfo;
+    if (Array.isArray(ctx?.mentionedJid)) {
+      for (const j of ctx.mentionedJid) {
+        const norm = normalizeJid(j);
+        if (norm) set.add(norm);
+      }
     }
-  }
-
-  const quotedParticipant = msg?.extendedTextMessage?.contextInfo?.participant;
-  if (quotedParticipant) {
-    set.add(normalizeJid(quotedParticipant));
+    if (ctx?.participant) {
+      set.add(normalizeJid(ctx.participant));
+    }
   }
 
   return Array.from(set);
 }
 
-function resolveTargetPlayer(candidates, rawMentions = [], args = []) {
-  const rawList = [
-    ...rawMentions,
-    ...(Array.isArray(args) ? args : [])
-      .map((v) => normalizeJid(v))
-      .filter(Boolean),
-  ];
+async function resolveTargetPlayer(socket, groupJid, candidates, allAlive, rawMentions = [], args = []) {
+  // 1. Tenta resolver cruzando JID + LID pelo groupMetadata
+  if (rawMentions.length) {
+    const expanded = await resolvePlayerAliases(socket, groupJid, rawMentions);
+    for (const id of [...rawMentions, ...expanded.aliases]) {
+      const hit = candidates.find((p) => playerMatchesId(p, id));
+      if (hit) return hit;
+    }
+    for (const d of expanded.digits) {
+      const hit = candidates.find((p) => (p.digits || []).includes(d));
+      if (hit) return hit;
+    }
+  }
 
-  for (const raw of rawList) {
-    const exact = candidates.find((p) => normalizeJid(p.jid) === raw);
-    if (exact) return exact;
+  // 2. Tenta pelo texto digitado (número do jogador na mesa [1, 2...], @número ou nome)
+  const cleanArgs = (Array.isArray(args) ? args : [])
+    .map((a) => String(a || "").trim())
+    .filter(Boolean);
 
-    const rawDigits = extractDigits(raw);
-    if (rawDigits) {
-      const byDigits = candidates.find(
-        (p) => extractDigits(p.jid) === rawDigits
-      );
+  for (const token of cleanArgs) {
+    // Número pequeno (ex: "1", "2") -> índice do jogador vivo na lista
+    if (/^\d{1,2}$/.test(token)) {
+      const idx = Number(token) - 1;
+      const byIndex = allAlive[idx];
+      if (byIndex && candidates.includes(byIndex)) {
+        return byIndex;
+      }
+    }
+
+    const digits = extractDigits(token);
+    if (digits.length >= 6) {
+      const byDigits = candidates.find((p) => playerMatchesId(p, digits));
       if (byDigits) return byDigits;
     }
   }
 
-  const query = (Array.isArray(args) ? args.join(" ") : "")
-    .replace(/^@+/, "")
+  const query = cleanArgs
+    .join(" ")
+    .replace(/@\S+/g, "")
+    .replace(/\d+/g, "")
     .trim()
     .toLowerCase();
 
@@ -204,10 +258,6 @@ function resolveTargetPlayer(candidates, rawMentions = [], args = []) {
     if (byName) return byName;
   }
 
-  if (candidates.length === 1 && query.length > 0) {
-    return candidates[0];
-  }
-
   return null;
 }
 
@@ -216,6 +266,42 @@ function hasTargetInput(rawMentions = [], args = []) {
   return (Array.isArray(args) ? args : []).some(
     (a) => String(a || "").trim().length > 0
   );
+}
+
+function resolveStolenItemIndex(targetPlayer, inputArgs = []) {
+  if (!targetPlayer?.items?.length) return -1;
+  const joined = (Array.isArray(inputArgs) ? inputArgs.join(" ") : "")
+    .replace(/@\S+/g, "")
+    .trim();
+
+  if (!joined) return -1;
+
+  if (/^\d+$/.test(joined)) {
+    const idx = Number(joined) - 1;
+    if (idx >= 0 && idx < targetPlayer.items.length) {
+      return idx;
+    }
+    return -1;
+  }
+
+  const matchedItem = findItemByInput(joined);
+  if (matchedItem) {
+    return targetPlayer.items.indexOf(matchedItem.key);
+  }
+
+  const clean = joined
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  return targetPlayer.items.findIndex((key) => {
+    const meta = getItemMeta(key);
+    return (
+      key.toLowerCase().includes(clean) ||
+      meta.label.toLowerCase().includes(clean) ||
+      meta.aliases.some((a) => a.includes(clean))
+    );
+  });
 }
 
 function shuffle(arr) {
@@ -234,7 +320,7 @@ function randomItemKey() {
 
 function findItemByInput(input) {
   if (!input) return null;
-  const clean = input
+  const clean = String(input)
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -265,10 +351,7 @@ function advanceTurn(room, currentJid) {
   const alive = getAlivePlayers(room);
   if (alive.length <= 1) return { skipped: [] };
 
-  const currentNorm = normalizeJid(currentJid);
-  const currentPos = alive.findIndex(
-    (p) => normalizeJid(p.jid) === currentNorm
-  );
+  const currentPos = alive.findIndex((p) => playerMatchesId(p, currentJid));
   let nextPos =
     currentPos === -1
       ? room.turnIndex % alive.length
@@ -307,6 +390,7 @@ function generateShells(playerCount) {
 function startNewRound(room) {
   const alive = getAlivePlayers(room);
   room.round += 1;
+  room.pendingAdrenaline = null;
 
   const { shells, liveCount, blankCount } = generateShells(alive.length);
   room.shells = shells;
@@ -318,7 +402,7 @@ function startNewRound(room) {
     if (player.items.length < MAX_ITEMS) {
       const itemKey = randomItemKey();
       player.items.push(itemKey);
-      const meta = ITEMS.find((i) => i.key === itemKey);
+      const meta = getItemMeta(itemKey);
       grantedLog.push(
         `${formatTag(player, room.players)} ganhou *${meta.label}*`
       );
@@ -338,26 +422,24 @@ function startNewRound(room) {
   };
 }
 
-function formatPlayerStatus(player, allPlayers) {
+function formatPlayerStatus(player, index, allPlayers) {
   const hearts = "❤️".repeat(Math.max(0, player.hp)) || "💀";
   const itemsText = player.items.length
-    ? player.items
-        .map((k) => ITEMS.find((i) => i.key === k)?.label || k)
-        .join(", ")
+    ? player.items.map((k) => getItemMeta(k).label).join(", ")
     : "_vazia_";
   const sawTag = player.sawActive ? " | 🪚 *SERRA ATIVA (2 DMG)*" : "";
   const cuffTag = player.cuffed ? " | ⛓️ *ALGEMADO*" : "";
-  return `• ${formatTag(player, allPlayers)} — ${hearts} (${player.hp}/${MAX_HP} HP)${sawTag}${cuffTag}\n  🎒 Itens: ${itemsText}`;
+  return `[${index + 1}] ${formatTag(player, allPlayers)} — ${hearts} (${player.hp}/${MAX_HP} HP)${sawTag}${cuffTag}\n  🎒 Itens: ${itemsText}`;
 }
 
 function formatBoard(room, skippedJids = []) {
   const alive = getAlivePlayers(room);
   const current = getCurrentPlayer(room);
 
-  const lines = alive.map((p) => {
+  const lines = alive.map((p, idx) => {
     const pointer =
-      current && normalizeJid(p.jid) === normalizeJid(current.jid) ? "👉 " : "";
-    return `${pointer}${formatPlayerStatus(p, room.players)}`;
+      current && playerMatchesId(p, current.jid) ? "👉 " : "";
+    return `${pointer}${formatPlayerStatus(p, idx, room.players)}`;
   });
 
   const skippedText = skippedJids.length
@@ -366,11 +448,19 @@ function formatBoard(room, skippedJids = []) {
         .join(", ")}\n`
     : "";
 
+  const adrenalineText = room.pendingAdrenaline
+    ? `💉 *Adrenalina pendente:* escolha o item de ${formatTag(
+        room.pendingAdrenaline.targetJid,
+        room.players
+      )} com \`${PREFIX}buckshot roubar <número ou item>\`\n`
+    : "";
+
   return (
     `🎲 *BUCKSHOT ROULETTE — RODADA ${room.round}* 🎲\n` +
     `🔫 Câmara: *${room.shells.length}* cartucho(s) restante(s)\n\n` +
     `${lines.join("\n\n")}\n\n` +
     skippedText +
+    adrenalineText +
     (current ? `🎯 *Vez de:* ${formatTag(current, room.players)}` : "")
   );
 }
@@ -390,13 +480,15 @@ export default {
   name: "buckshot",
   description: "Joga Buckshot Roulette multiplayer no grupo (até 10 jogadores).",
   commands: ["buckshot", "roleta-russa", "roleta"],
-  usage: `${PREFIX}buckshot <criar|entrar|iniciar|self|@alvo|usar [item]|fechar>`,
+  usage: `${PREFIX}buckshot <criar|entrar|iniciar|self|@alvo|usar [item]|roubar [item]|fechar>`,
 
   handle: async (props) => {
     const {
       args = [],
+      socket,
       remoteJid,
       userLid,
+      webMessage,
       sendReply,
       sendSuccessReply,
       sendErrorReply,
@@ -415,18 +507,19 @@ export default {
         throw new WarningError("Este comando só funciona dentro de grupos.");
       }
 
-      const actorJid = normalizeJid(userLid);
-      const actorDigits = extractDigits(actorJid);
+      const rawSenderIds = [
+        userLid,
+        webMessage?.key?.participant,
+        webMessage?.participant,
+      ].filter(Boolean);
+
+      const actorJid = normalizeJid(rawSenderIds[0]);
       if (!actorJid) {
         throw new Error("Não foi possível identificar seu usuário.");
       }
 
-      const isSamePlayer = (player) => {
-        if (!player?.jid) return false;
-        if (normalizeJid(player.jid) === actorJid) return true;
-        const pDigits = extractDigits(player.jid);
-        return Boolean(actorDigits && pDigits && actorDigits === pDigits);
-      };
+      const isSamePlayer = (player) =>
+        rawSenderIds.some((id) => playerMatchesId(player, id));
 
       // 1. FECHAR SALA
       if (sub === "fechar" || sub === "encerrar" || sub === "sair-sala") {
@@ -449,8 +542,11 @@ export default {
           );
         }
 
+        const resolved = await resolvePlayerAliases(socket, remoteJid, rawSenderIds);
         const hostPlayer = {
           jid: actorJid,
+          aliases: resolved.aliases,
+          digits: resolved.digits,
           name: actorName,
           hp: INITIAL_HP,
           items: [],
@@ -464,6 +560,7 @@ export default {
           round: 0,
           shells: [],
           turnIndex: 0,
+          pendingAdrenaline: null,
           players: [hostPlayer],
         });
 
@@ -483,7 +580,6 @@ export default {
         );
       }
 
-      // Atualiza nome caso já esteja na sala e o pushName venha preenchido
       const existingSelf = room.players.find(isSamePlayer);
       if (existingSelf && actorName && !existingSelf.name) {
         existingSelf.name = actorName;
@@ -505,8 +601,11 @@ export default {
           );
         }
 
+        const resolved = await resolvePlayerAliases(socket, remoteJid, rawSenderIds);
         const newPlayer = {
           jid: actorJid,
+          aliases: resolved.aliases,
+          digits: resolved.digits,
           name: actorName,
           hp: INITIAL_HP,
           items: [],
@@ -562,6 +661,75 @@ export default {
 
       const activeActorJid = currentPlayer.jid;
 
+      // 4.1 ESCOLHA DO ITEM DA ADRENALINA (`!buckshot roubar <número ou item>`)
+      if (sub === "roubar" || sub === "steal" || sub === "escolher") {
+        if (!room.pendingAdrenaline) {
+          throw new WarningError(
+            `Não há nenhuma *Adrenalina* aguardando escolha de item agora. Use \`${PREFIX}buckshot usar adrenalina @fulano\`.`
+          );
+        }
+
+        const pending = room.pendingAdrenaline;
+        const targetPlayer = getAlivePlayers(room).find((p) =>
+          playerMatchesId(p, pending.targetJid)
+        );
+        const adrenalineIdx = currentPlayer.items.indexOf("adrenalina");
+
+        if (!targetPlayer || adrenalineIdx === -1) {
+          room.pendingAdrenaline = null;
+          throw new WarningError(
+            "Não foi possível concluir o roubo com Adrenalina (rival fora ou sem Adrenalina)."
+          );
+        }
+
+        if (!targetPlayer.items.length) {
+          room.pendingAdrenaline = null;
+          throw new WarningError(
+            `${formatTag(targetPlayer, room.players)} não tem mais itens na mochila.`
+          );
+        }
+
+        const stolenIdx = resolveStolenItemIndex(targetPlayer, args.slice(1));
+        if (stolenIdx === -1) {
+          const list = targetPlayer.items
+            .map((k, i) => `${i + 1}. ${getItemMeta(k).label}`)
+            .join("\n");
+          throw new WarningError(
+            `Escolha qual item de ${formatTag(targetPlayer, room.players)} você quer roubar:\n` +
+              `${list}\n\n` +
+              `Use \`${PREFIX}buckshot roubar <número ou nome do item>\` (ex: \`${PREFIX}buckshot roubar 1\` ou \`${PREFIX}buckshot roubar serra\`).`,
+            [activeActorJid, targetPlayer.jid]
+          );
+        }
+
+        const [stolenKey] = targetPlayer.items.splice(stolenIdx, 1);
+        currentPlayer.items.splice(adrenalineIdx, 1);
+        currentPlayer.items.push(stolenKey);
+        room.pendingAdrenaline = null;
+
+        const stolenMeta = getItemMeta(stolenKey);
+        return await sendSuccessReply(
+          `💉 ${formatTag(currentPlayer, room.players)} aplicou *Adrenalina* e roubou *${stolenMeta.label}* de ${formatTag(targetPlayer, room.players)}!`,
+          [activeActorJid, targetPlayer.jid]
+        );
+      }
+
+      if (room.pendingAdrenaline) {
+        const pendingTarget = getAlivePlayers(room).find((p) =>
+          playerMatchesId(p, room.pendingAdrenaline.targetJid)
+        );
+        const list = (pendingTarget?.items || [])
+          .map((k, i) => `${i + 1}. ${getItemMeta(k).label}`)
+          .join("\n");
+        throw new WarningError(
+          `Você ativou *Adrenalina*! Primeiro escolha qual item roubar de ${formatTag(
+            room.pendingAdrenaline.targetJid,
+            room.players
+          )}:\n${list}\n\nUse \`${PREFIX}buckshot roubar <número ou item>\`.`,
+          [activeActorJid, room.pendingAdrenaline.targetJid]
+        );
+      }
+
       const checkRoundOrWinner = async (extraMessage = "", skippedJids = []) => {
         const alive = getAlivePlayers(room);
 
@@ -600,11 +768,23 @@ export default {
         return false;
       };
 
-      // 5. USAR ITEM
-      const maybeItem =
-        sub === "usar" || sub === "use"
-          ? findItemByInput(args[1])
-          : findItemByInput(sub);
+      // 5. USAR ITEM (aceita `!buckshot usar algema @fulano` OU `!buckshot usar @fulano algema` OU `!buckshot algema @fulano`)
+      let maybeItem = null;
+      let itemArgs = [];
+
+      if (sub === "usar" || sub === "use") {
+        const rest = args.slice(1);
+        const itemTokenIdx = rest.findIndex((tok) => Boolean(findItemByInput(tok)));
+        if (itemTokenIdx !== -1) {
+          maybeItem = findItemByInput(rest[itemTokenIdx]);
+          itemArgs = rest.filter((_, i) => i !== itemTokenIdx);
+        } else {
+          maybeItem = null;
+        }
+      } else {
+        maybeItem = findItemByInput(sub);
+        itemArgs = args.slice(1);
+      }
 
       if (sub === "usar" || sub === "use" || maybeItem) {
         if (!maybeItem) {
@@ -620,24 +800,55 @@ export default {
 
         const alivePlayers = getAlivePlayers(room);
         const rivals = alivePlayers.filter((p) => !isSamePlayer(p));
-        const itemArgs =
-          sub === "usar" || sub === "use" ? args.slice(2) : args.slice(1);
         const explicitTarget = hasTargetInput(rawMentions, itemArgs);
-        const matchedRival = resolveTargetPlayer(rivals, rawMentions, itemArgs);
+        const matchedRival = await resolveTargetPlayer(
+          socket,
+          remoteJid,
+          rivals,
+          alivePlayers,
+          rawMentions,
+          itemArgs
+        );
 
         if (maybeItem.key === "algema") {
           if (!rivals.length) {
             throw new WarningError("Não há rivais vivos para algemar.");
           }
-          let cuffTarget = rivals[0];
+
+          let cuffTarget = null;
           if (explicitTarget) {
             if (!matchedRival) {
+              const rivalList = alivePlayers
+                .map((p, i) =>
+                  isSamePlayer(p)
+                    ? null
+                    : `[${i + 1}] ${formatTag(p, room.players)}`
+                )
+                .filter(Boolean)
+                .join("\n");
               throw new WarningError(
-                "O alvo marcado não é um rival vivo na partida."
+                `Não encontrei esse rival. Marque ou informe o número dele:\n${rivalList}\n\nEx: \`${PREFIX}buckshot usar algema @fulano\` ou \`${PREFIX}buckshot usar algema 2\``,
+                [activeActorJid, ...rivals.map((r) => r.jid)]
               );
             }
             cuffTarget = matchedRival;
+          } else if (rivals.length === 1) {
+            cuffTarget = rivals[0];
+          } else {
+            const rivalList = alivePlayers
+              .map((p, i) =>
+                isSamePlayer(p)
+                  ? null
+                  : `[${i + 1}] ${formatTag(p, room.players)}`
+              )
+              .filter(Boolean)
+              .join("\n");
+            throw new WarningError(
+              `Escolha quem você quer algemar marcando ou pelo número:\n${rivalList}\n\nEx: \`${PREFIX}buckshot usar algema @fulano\` ou \`${PREFIX}buckshot usar algema 2\``,
+              [activeActorJid, ...rivals.map((r) => r.jid)]
+            );
           }
+
           if (cuffTarget.cuffed) {
             throw new WarningError(
               `${formatTag(cuffTarget, room.players)} já está algemado!`
@@ -661,36 +872,81 @@ export default {
             );
           }
 
+          const rivalsWithItems = rivals.filter((p) => p.items.length > 0);
+          if (!rivalsWithItems.length) {
+            throw new WarningError(
+              "Nenhum rival tem itens na mochila para roubar."
+            );
+          }
+
           let stealTarget = null;
           if (explicitTarget) {
-            stealTarget = matchedRival;
-            if (!stealTarget) {
+            if (!matchedRival) {
+              const list = alivePlayers
+                .map((p, i) =>
+                  isSamePlayer(p) || !p.items.length
+                    ? null
+                    : `[${i + 1}] ${formatTag(p, room.players)} (${p.items.length} item(ns))`
+                )
+                .filter(Boolean)
+                .join("\n");
               throw new WarningError(
-                "O alvo marcado não é um rival vivo na partida."
+                `Não encontrei esse rival. Marque ou informe o número dele:\n${list}\n\nEx: \`${PREFIX}buckshot usar adrenalina @fulano\``,
+                [activeActorJid, ...rivalsWithItems.map((r) => r.jid)]
               );
             }
+            stealTarget = matchedRival;
             if (!stealTarget.items.length) {
               throw new WarningError(
                 `${formatTag(stealTarget, room.players)} não tem nenhum item para roubar!`
               );
             }
+          } else if (rivalsWithItems.length === 1) {
+            stealTarget = rivalsWithItems[0];
           } else {
-            stealTarget = rivals.find((p) => p.items.length > 0);
-            if (!stealTarget) {
-              throw new WarningError(
-                "Nenhum rival tem itens na mochila para roubar."
-              );
-            }
+            const list = alivePlayers
+              .map((p, i) =>
+                isSamePlayer(p) || !p.items.length
+                  ? null
+                  : `[${i + 1}] ${formatTag(p, room.players)} (${p.items.length} item(ns))`
+              )
+              .filter(Boolean)
+              .join("\n");
+            throw new WarningError(
+              `Marque de qual rival (ou número) você quer roubar com *Adrenalina*:\n${list}\n\nEx: \`${PREFIX}buckshot usar adrenalina @fulano\``,
+              [activeActorJid, ...rivalsWithItems.map((r) => r.jid)]
+            );
           }
 
-          currentPlayer.items.splice(itemIdx, 1);
-          const stolenIdx = Math.floor(Math.random() * stealTarget.items.length);
-          const [stolenKey] = stealTarget.items.splice(stolenIdx, 1);
-          currentPlayer.items.push(stolenKey);
+          const nonTargetTokens = itemArgs.filter(
+            (tok) => !tok.startsWith("@") && !/^\d{6,}$/.test(extractDigits(tok))
+          );
+          const directItemIdx = resolveStolenItemIndex(stealTarget, nonTargetTokens);
+          if (directItemIdx !== -1) {
+            const [stolenKey] = stealTarget.items.splice(directItemIdx, 1);
+            currentPlayer.items.splice(itemIdx, 1);
+            currentPlayer.items.push(stolenKey);
+            const stolenMeta = getItemMeta(stolenKey);
 
-          const stolenMeta = ITEMS.find((i) => i.key === stolenKey);
-          await sendSuccessReply(
-            `💉 ${formatTag(currentPlayer, room.players)} aplicou *Adrenalina* e roubou *${stolenMeta?.label || stolenKey}* de ${formatTag(stealTarget, room.players)}!`,
+            await sendSuccessReply(
+              `💉 ${formatTag(currentPlayer, room.players)} aplicou *Adrenalina* e roubou *${stolenMeta.label}* de ${formatTag(stealTarget, room.players)}!`,
+              [activeActorJid, stealTarget.jid]
+            );
+            return;
+          }
+
+          room.pendingAdrenaline = {
+            targetJid: stealTarget.jid,
+          };
+
+          const itemsMenu = stealTarget.items
+            .map((k, idx) => `${idx + 1}. ${getItemMeta(k).label}`)
+            .join("\n");
+
+          await sendReply(
+            `💉 ${formatTag(currentPlayer, room.players)} ativou *Adrenalina* contra ${formatTag(stealTarget, room.players)}!\n` +
+              `Escolha qual item você quer roubar:\n${itemsMenu}\n\n` +
+              `Responda com \`${PREFIX}buckshot roubar <número ou item>\` (ex: \`${PREFIX}buckshot roubar 1\`).`,
             [activeActorJid, stealTarget.jid]
           );
           return;
@@ -801,11 +1057,18 @@ export default {
       // 7. ATIRAR EM UM RIVAL
       const alivePlayers = getAlivePlayers(room);
       const rivals = alivePlayers.filter((p) => !isSamePlayer(p));
-      const targetPlayer = resolveTargetPlayer(rivals, rawMentions, args);
+      const targetPlayer = await resolveTargetPlayer(
+        socket,
+        remoteJid,
+        rivals,
+        alivePlayers,
+        rawMentions,
+        args
+      );
 
       if (!targetPlayer) {
         throw new WarningError(
-          `Esse jogador não está vivo na partida atual ou não foi marcado corretamente. Use \`${PREFIX}buckshot @fulano\` ou \`${PREFIX}buckshot self\`.`
+          `Esse jogador não está vivo na partida atual ou não foi marcado corretamente. Use \`${PREFIX}buckshot @fulano\`, o número dele na mesa ou \`${PREFIX}buckshot self\`.`
         );
       }
 
