@@ -1,8 +1,8 @@
 /**
- * Desenvolvido por: Mkg
- * Refatorado por: Dev Gui
- *
- * @author Dev Gui
+ * Comando para jogar um dado de 1 a 6. O usuário deve escolher um número e tentar acertar o resultado do dado.
+ * Se o usuário acertar, ele ganha! Caso contrário, ele perde.
+ * 
+ * Inpirado na animação do dado do Telegram, mas adaptado para o WhatsApp. A animação é feita com stickers de cada número do dado.
  */
 import { delay } from "baileys";
 import path from "node:path";
