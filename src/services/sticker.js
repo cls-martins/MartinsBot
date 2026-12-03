@@ -163,7 +163,7 @@ export async function createSticker(paramsHandler) {
   } = paramsHandler;
 
   const metadata = {
-    username: "Sticker feito em Shanks Bot",
+    username: "Sticker feito em MartinsBot",
     botName: "Acesse nosso grupo! https://newgen-shitpost.vercel.app",
   };
 
