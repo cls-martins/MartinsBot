@@ -1,109 +1,149 @@
-/*
-Comando para renomear as figurinhas e tirar o nome do pacote e autor.
-*/
-
-import fs from "node:fs";
-import { PREFIX } from "../../config.js";
-import { DangerError, InvalidParameterError } from "../../errors/index.js";
+// MARTINSBOT_SOUND_STICKER_V2
+import fs from 'node:fs';
+import { PREFIX } from '../../config.js';
+import { DangerError, InvalidParameterError } from '../../errors/index.js';
 import {
-  addStickerMetadata,
   isAnimatedSticker,
   processAnimatedSticker,
-  processStaticSticker,
-} from "../../services/sticker.js";
-import { getRandomName } from "../../utils/index.js";
+  processStaticSticker
+} from '../../services/sticker.js';
+import {
+  getStickerAudio,
+  sendRenamedSoundSticker
+} from '../../services/soundSticker.js';
+import { getContent, getRandomName } from '../../utils/index.js';
 
 export default {
-  name: "rename",
-  description: "Adiciona novos meta-dados à figurinha.",
-  commands: ["rename", "renomear", "rn"],
-  usage: `${PREFIX}rename pacote / autor (responda a uma figurinha)`,
+  name: 'rename',
+  description: 'Adiciona novos meta-dados à figurinha.',
+  commands: ['rename', 'renomear', 'rn'],
+  usage: PREFIX + 'rename pacote / autor (responda a uma figurinha)',
+
   handle: async ({
     isSticker,
     downloadSticker,
     webMessage,
+    socket,
+    remoteJid,
     sendWaitReact,
     sendSuccessReact,
     sendStickerFromFile,
-    args,
+    args
   }) => {
     if (!isSticker) {
       throw new InvalidParameterError(
-        "Você precisa responder a uma figurinha!"
+        'Você precisa responder a uma figurinha!'
       );
     }
 
-    if (args.length !== 2) {
+    if (args.length !== 2 || !args[0] || !args[1]) {
       throw new InvalidParameterError(
-        "Você precisa fornecer o pacote e o autor no formato: pacote / autor"
+        'Você precisa fornecer o pacote e o autor no formato: pacote / autor'
       );
     }
 
-    const pack = args[0];
-    const author = args[1];
+    const [pack, author] = args;
 
-    if (!pack || !author) {
-      throw new InvalidParameterError(
-        "Você precisa fornecer o pacote e o autor no formato: pacote / autor"
-      );
+    for (const [name, value] of [
+      ['pacote', pack],
+      ['autor', author]
+    ]) {
+      if (value.length < 2 || value.length > 50) {
+        throw new DangerError(
+          'O ' + name + ' deve ter entre 2 e 50 caracteres.'
+        );
+      }
     }
 
-    const minLength = 2;
-    const maxLength = 50;
+    const original = getContent(webMessage, 'sticker');
+    const audio = getStickerAudio(original);
 
-    if (pack.length < minLength || pack.length > maxLength) {
-      throw new DangerError(
-        `O pacote deve ter entre ${minLength} e ${maxLength} caracteres.`
-      );
-    }
+    // Diagnostico de figurinhas com audio
+    console.log('\n========== RENAME DEBUG ==========');
+    console.log('[RENAME] Figurinha encontrada:', !!original);
+    console.log('[RENAME] Campos:', Object.keys(original || {}));
+    console.log('[RENAME] Audio encontrado:', !!audio);
+    console.log('[RENAME] Audio possui mediaKey:', !!audio?.mediaKey);
+    console.log('[RENAME] Audio possui directPath:', !!audio?.directPath);
+    console.log('[RENAME] Audio possui URL:', !!audio?.url);
+    console.log('[RENAME] Duracao do audio:', audio?.seconds);
+    console.log('[RENAME] Figurinha animada:', original?.isAnimated);
+    console.log('[RENAME] Fluxo:', audio ? 'COM AUDIO' : 'SEM AUDIO');
 
-    if (author.length < minLength || author.length > maxLength) {
-      throw new DangerError(
-        `O autor deve ter entre ${minLength} e ${maxLength} caracteres.`
-      );
-    }
-
+    let inputPath = null;
     let finalStickerPath = null;
 
-    await sendWaitReact();
-
-    const inputPath = await downloadSticker(webMessage, getRandomName("webp"));
-
     try {
+      await sendWaitReact();
+
+      inputPath = await downloadSticker(
+        webMessage,
+        getRandomName()
+      );
+
+      if (!inputPath || !fs.existsSync(inputPath)) {
+        throw new Error('Não consegui baixar a figurinha.');
+      }
+
+      console.log('[RENAME] Download da figurinha: OK');
+
       const metadata = {
         username: pack,
-        botName: author,
+        botName: author
       };
 
-      const isAnimated = await isAnimatedSticker(inputPath);
-
-      if (isAnimated) {
+      if (audio || await isAnimatedSticker(inputPath)) {
         finalStickerPath = await processAnimatedSticker(
           inputPath,
-          metadata,
-          addStickerMetadata
+          metadata
         );
       } else {
         finalStickerPath = await processStaticSticker(
           inputPath,
-          metadata,
-          addStickerMetadata
+          metadata
         );
       }
 
+      console.log('[RENAME] Alteracao dos metadados: OK');
+
+      if (audio) {
+        console.log('[RENAME] Enviando figurinha COM AUDIO...');
+
+        await sendRenamedSoundSticker(
+          socket,
+          remoteJid,
+          finalStickerPath,
+          original,
+          audio,
+          webMessage
+        );
+      } else {
+        console.log('[RENAME] Enviando figurinha SEM AUDIO...');
+
+        await sendStickerFromFile(finalStickerPath);
+      }
+
+      console.log('[RENAME] Envio concluido');
       await sendSuccessReact();
 
-      await sendStickerFromFile(finalStickerPath);
     } catch (error) {
-      throw new Error(`Erro ao renomear a figurinha: ${error.message}`);
-    } finally {
-      if (fs.existsSync(inputPath)) {
-        fs.unlinkSync(inputPath);
-      }
+      console.error('[RENAME] ERRO:', error);
 
-      if (finalStickerPath && fs.existsSync(finalStickerPath)) {
-        fs.unlinkSync(finalStickerPath);
-      }
+      throw new Error(
+        'Erro ao renomear a figurinha: ' + error.message
+      );
+
+    } finally {
+      await Promise.all(
+        [inputPath, finalStickerPath]
+          .filter(Boolean)
+          .map(file =>
+            fs.promises.rm(file, { force: true })
+              .catch(() => {})
+          )
+      );
+
+      console.log('==================================\n');
     }
   },
 };
