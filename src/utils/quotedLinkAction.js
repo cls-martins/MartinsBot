@@ -1,3 +1,14 @@
+/*
+Esse arquivo quotedLinkAction.js contém funções para lidar com ações relacionadas a links citados em mensagens. Ele verifica se uma mensagem contém um link citado e, se for o caso, aplica restrições ao autor do link citado, como removê-lo do grupo e excluir a mensagem citada. O código percorre recursivamente os objetos da mensagem para encontrar o contexto do link citado e garante que apenas participantes válidos sejam afetados pelas ações.
+Aqui estão as principais funcionalidades do arquivo:
+1. getQuotedLinkContext: Esta função percorre recursivamente a mensagem para encontrar o contexto do link citado, retornando informações sobre o participante que enviou a mensagem citada e o ID da estrofe, se disponível.
+2. handleQuotedLinkRestriction: Esta função aplica restrições ao autor do link citado, removendo-o do grupo e excluindo a mensagem citada, se aplicável. Ela verifica se o autor é válido e não é o bot ou o proprietário antes de aplicar as ações.
+3. Funções auxiliares: O arquivo também contém funções auxiliares para verificar se um objeto pode ser percorrido, obter o texto da mensagem e percorrer recursivamente os objetos da mensagem para encontrar o contexto do link citado.
+4. Registro de ações: O arquivo não mantém um registro persistente das ações aplicadas, mas garante que apenas participantes válidos sejam afetados pelas restrições aplicadas.
+5. Segurança e confiabilidade: O código lida com erros e garante que as ações sejam aplicadas apenas quando apropriado, evitando punições injustas ou ações sobre participantes inválidos.
+
+*/
+
 import { BOT_LID, OWNER_LID } from "../config.js";
 import { isAdmin, isLink } from "../middlewares/index.js";
 import { errorLog } from "./logger.js";
