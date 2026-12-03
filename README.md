@@ -252,7 +252,7 @@ git clone https://github.com/cls-martins/martinsbot.git
 7 - Entre na pasta clonada.
 
 ```sh
-cd shanksbot
+cd martinsbot
 ```
 
 8 - Instale as dependências.
