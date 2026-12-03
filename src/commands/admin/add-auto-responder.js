@@ -1,5 +1,5 @@
 /*
-Essa versão do código de takeshi-bot não possui esse comando visível na estrutura.
+Essa versão do Bot não possui esse comando visível na estrutura.
 Para poder acessar o comando configure o config.js para você ser o dono do bot, em
 seguida digite (seu-prefixo + cmpt-ocultos).
 */
