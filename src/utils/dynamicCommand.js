@@ -2,6 +2,10 @@
  * Direcionador
  * de comandos.
  *
+ * Aqui estão funções para lidar com comandos recebidos, verificando permissões, prefixos, grupos ativos e outros critérios antes de executar o comando apropriado.
+ * As funções verificam se o comando é válido, se o usuário tem permissão para executá-lo, se o grupo está ativo e se o comando está habilitado no grupo.
+ * Além disso, o módulo lida com respostas automáticas, anti-link, auto-sticker e outras funcionalidades relacionadas a grupos.
+ * Ele também captura erros durante a execução do comando e fornece mensagens de erro apropriadas para o usuário.
  */
 import { BOT_EMOJI, ONLY_GROUP_ID } from "../config.js";
 import {
