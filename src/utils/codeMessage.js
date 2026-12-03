@@ -1,3 +1,9 @@
+/*
+O arquivo codeMessage.js fornece funções para criar e enviar mensagens de código formatadas para o WhatsApp, utilizando a biblioteca Baileys.
+ Ele permite a construção de mensagens ricas com destaque de sintaxe para diferentes linguagens de programação, além de suportar mensagens de texto simples.
+ - Contém funções para construir submensagens de texto e código, criar respostas ricas, enviar mensagens ricas e lidar com metadados do bot.
+*/
+
 import { generateWAMessageFromContent, proto } from "baileys";
 import { randomBytes } from "node:crypto";
 
