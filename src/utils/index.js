@@ -1,10 +1,11 @@
+
 /**
  * Funções diversas.
  *
  * Aqui estão funções utilitárias para lidar com mensagens, arquivos, diretórios, comandos e outros aspectos do bot.
  * Você encontrará funções para extrair informações de mensagens, baixar arquivos, ler diretórios recursivamente, formatar comandos, verificar tipos de mensagens e muito mais.
  * E também funções para lidar com erros de Bad MAC, limpar chats, enviar mensagens de código formatadas, gerenciar dados de grupos e membros, e outras funcionalidades úteis para o funcionamento do bot.
- * 
+ *
  * Funções listadas:
  * - question: Faz uma pergunta ao usuário no console e retorna a resposta.
  * - extractDataFromMessage: Extrai informações relevantes de uma mensagem recebida.
@@ -51,25 +52,56 @@ export function question(message) {
 }
 
 function extractInteractiveResponseId(paramsJson) {
-  if (!paramsJson) {
-    return null;
-  }
+  if (!paramsJson) return null;
 
   try {
-    const params = JSON.parse(paramsJson);
+    const params =
+      typeof paramsJson === "string" ? JSON.parse(paramsJson) : paramsJson;
 
-    return (
-      params.id ||
-      params.selectedId ||
-      params.selectedRowId ||
-      params.rowId ||
-      params.buttonId ||
-      params.button_id ||
-      null
-    );
+    if (!params || typeof params !== "object") return null;
+
+    return [
+      params.id,
+      params.selectedId,
+      params.selectedRowId,
+      params.rowId,
+      params.buttonId,
+      params.button_id,
+    ].find((id) => typeof id === "string" && id.trim()) || null;
   } catch {
     return null;
   }
+}
+
+function getInteractiveResponseId(message) {
+  const wrappers = [
+    "ephemeralMessage",
+    "viewOnceMessage",
+    "viewOnceMessageV2",
+    "viewOnceMessageV2Extension",
+    "documentWithCaptionMessage",
+    "associatedChildMessage",
+    "deviceSentMessage",
+  ];
+
+  let content = message;
+
+  for (let depth = 0; content && depth < 10; depth++) {
+    const id = [
+      content.buttonsResponseMessage?.selectedButtonId,
+      content.templateButtonReplyMessage?.selectedId,
+      content.listResponseMessage?.singleSelectReply?.selectedRowId,
+      extractInteractiveResponseId(
+        content.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson,
+      ),
+    ].find((value) => typeof value === "string" && value.trim());
+
+    if (id) return id.trim();
+
+    content = wrappers.map((key) => content[key]?.message).find(Boolean);
+  }
+
+  return null;
 }
 
 export function extractDataFromMessage(webMessage) {
@@ -78,27 +110,14 @@ export function extractDataFromMessage(webMessage) {
   const extendedTextMessageText = extendedTextMessage?.text;
   const imageTextMessage = webMessage.message?.imageMessage?.caption;
   const videoTextMessage = webMessage.message?.videoMessage?.caption;
-  const buttonsResponseMessage =
-    webMessage.message?.buttonsResponseMessage?.selectedButtonId;
-  const templateButtonReplyMessage =
-    webMessage.message?.templateButtonReplyMessage?.selectedId;
-  const listResponseMessage =
-    webMessage.message?.listResponseMessage?.singleSelectReply?.selectedRowId;
-  const interactiveResponseMessage =
-    webMessage.message?.interactiveResponseMessage?.nativeFlowResponseMessage;
-  const interactiveResponseId = extractInteractiveResponseId(
-    interactiveResponseMessage?.paramsJson,
-  );
+  const interactiveResponseId = getInteractiveResponseId(webMessage.message);
 
   let fullMessage =
+    interactiveResponseId ||
     textMessage ||
     extendedTextMessageText ||
     imageTextMessage ||
-    videoTextMessage ||
-    buttonsResponseMessage ||
-    templateButtonReplyMessage ||
-    listResponseMessage ||
-    interactiveResponseId;
+    videoTextMessage;
 
   if (!fullMessage) {
     fullMessage = "#auto-command";
@@ -123,8 +142,9 @@ export function extractDataFromMessage(webMessage) {
 
   const replyText = replyTextType1 || replyTextType2 || replyTextType3 || "";
 
-  const userLid = webMessage?.key?.participant?.replace(
-    /:[0-9][0-9]|:[0-9]/g,
+  const userLid = (webMessage?.key?.participant ||
+    (interactiveResponseId ? webMessage?.participant : undefined))?.replace(
+    /:\d+(?=@)/g,
     "",
   );
 
