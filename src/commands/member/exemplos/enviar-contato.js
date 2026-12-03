@@ -14,11 +14,11 @@ export default {
 
     await delay(3000);
 
-    await sendReply("Vou enviar o contato do meu criador.");
+    await sendReply("Vou enviar um contato de exemplo para você!");
 
     await delay(3000);
 
-    await sendContact("+55 11 99612-2056", "Dev Gui");
+    await sendContact("+55 99 99999-9999", "Contato de Exemplo");
 
     await delay(3000);
 
