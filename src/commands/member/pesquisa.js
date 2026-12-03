@@ -33,7 +33,7 @@ export default {
       // Configuração de cabeçalho exigida pela API da Wikipédia. CONFIGURE AQUI COMO QUISER.
       const customHeaders = {
         headers: {
-          "User-Agent": "ShanksBot/1.0 (https://newgen-shitpost.vercel.app; contato@shanksbot.com)",
+          "User-Agent": "MartinsBot/1.0 (https://newgen-shitpost.vercel.app; contato@martinsbot.com)",
         },
       };
 
