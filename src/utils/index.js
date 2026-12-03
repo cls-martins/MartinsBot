@@ -1,4 +1,3 @@
-
 /**
  * Funções diversas.
  *
