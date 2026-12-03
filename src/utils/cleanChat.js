@@ -1,3 +1,9 @@
+/*
+O módulo cleanChat.js fornece funções para limpar o chat de um bot, enviando uma mensagem de limpeza e uma mensagem de sucesso opcional.
+ Ele utiliza a biblioteca Baileys para interagir com o WhatsApp.
+ - Contém funções para construir a mensagem de limpeza e enviar a mensagem de limpeza para o chat.
+*/
+
 import { delay } from "baileys";
 import { BOT_EMOJI } from "../config.js";
 import { clearChat } from "../messages.js";
