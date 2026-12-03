@@ -1,6 +1,34 @@
 /**
  * Funções diversas.
  *
+ * Aqui estão funções utilitárias para lidar com mensagens, arquivos, diretórios, comandos e outros aspectos do bot.
+ * Você encontrará funções para extrair informações de mensagens, baixar arquivos, ler diretórios recursivamente, formatar comandos, verificar tipos de mensagens e muito mais.
+ * E também funções para lidar com erros de Bad MAC, limpar chats, enviar mensagens de código formatadas, gerenciar dados de grupos e membros, e outras funcionalidades úteis para o funcionamento do bot.
+ * 
+ * Funções listadas:
+ * - question: Faz uma pergunta ao usuário no console e retorna a resposta.
+ * - extractDataFromMessage: Extrai informações relevantes de uma mensagem recebida.
+ *  - splitByCharacters: Divide uma string com base em caracteres específicos.
+ * - formatCommand: Formata um comando removendo acentos e caracteres especiais.
+ * - isGroup: Verifica se uma mensagem é de um grupo.
+ * - onlyLettersAndNumbers: Remove caracteres que não sejam letras ou números.
+ * - removeAccentsAndSpecialCharacters: Remove acentos e caracteres especiais de uma string.
+ * - isTrue / isFalse: Verifica se uma palavra representa verdadeiro ou falso.
+ * - baileysIs: Verifica se uma mensagem é do tipo especificado.
+ * - getContent: Obtém o conteúdo de uma mensagem com base no contexto.
+ * - getExtensionFromMimeType: Obtém a extensão de arquivo com base no tipo MIME.
+ * - download: Baixa o conteúdo de uma mensagem e salva em um arquivo temporário.
+ * - readDirectoryRecursive: Lê um diretório recursivamente e retorna os arquivos encontrados.
+ * - findCommandImport: Procura e importa um comando com base no nome.
+ * - readCommandImports: Lê e importa todos os comandos disponíveis.
+ * - onlyNumbers: Remove caracteres que não sejam números.
+ * - toUserLid / toUserJid: Converte um valor para o formato de ID do usuário.
+ * - getBuffer: Obtém o buffer de um arquivo a partir de uma URL.
+ * - getRandomNumber: Gera um número aleatório dentro de um intervalo.
+ * - formatSecondsToMinutesAndSeconds: Formata segundos em minutos e segundos.
+ * - readMore: Retorna uma string invisível para criar uma quebra de linha.
+ * - getRandomName: Gera um nome de arquivo aleatório com extensão opcional.
+ * - removeFileIfExists: Remove um arquivo se ele existir.
  */
 import axios from "axios";
 import { delay, downloadContentFromMessage } from "baileys";
