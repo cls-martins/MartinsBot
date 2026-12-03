@@ -1,10 +1,24 @@
+/*
+O patch-baileys.mjs é um script que aplica alterações no código da biblioteca Baileys para adicionar compatibilidade com recursos específicos do bot, como mensagens ricas, botões e listas. Ele modifica arquivos de tipos, utilitários e envio de mensagens da biblioteca Baileys para suportar funcionalidades adicionais necessárias para o funcionamento do bot.
+
+Aqui estão as alterações aplicadas pelo patch:
+1. Arquivo Types/Message.d.ts:
+    - Adiciona interfaces e tipos para suportar mensagens de carrossel, botões, templates, interações, lojas, coleções e cartões.
+2. Arquivo Utils/messages.js:
+    - Adiciona funções para normalizar botões de fluxo nativo, construir cabeçalhos interativos e lidar com mensagens de carrossel e listas.
+3. Arquivo Socket/messages-send.js:
+    - Adiciona uma função para aplicar correções em mensagens antes do envio, garantindo que mensagens de lista sejam tratadas corretamente.
+
+O patch é projetado para ser executado uma vez, aplicando as alterações necessárias nos arquivos da biblioteca Baileys. Ele garante que o bot possa enviar mensagens ricas e interativas de forma compatível com a versão modificada da biblioteca.
+*/
+
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const baileysDir = path.join(rootDir, 'node_modules', 'baileys');
-const marker = '// Alterado por: Dev Gui';
+const marker = '// Alterado por: Carlos Martins - @czsmartins';
 
 const files = {
     types: path.join(baileysDir, 'lib', 'Types', 'Message.d.ts'),
@@ -804,4 +818,4 @@ patchTypes();
 patchUtils();
 patchSocket();
 
-console.log('[patch-baileys] Compatibilidade Dev Gui aplicada em baileys/lib.');
+console.log('[patch-baileys] Compatibilidade Carlos Martins - @czsmartins aplicada em baileys/lib.');
