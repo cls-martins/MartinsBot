@@ -15,7 +15,19 @@
  * bot reiniciar e perder o histórico, o modo de falha é ficar mais conservador
  * (não corrobora -> não bane), nunca menos seguro.
  *
- * @author Dev Gui
+ * 
+ * Em resumo, o registro é usado para:
+ * 1. Corroborar marcações de pagamento: o bot só pune se tiver recebido a
+ *    mensagem original do mesmo autor e a reconheceu como pagamento.
+ * 2. Contradizer marcações forjadas: se o bot recebeu a mensagem original de outro autor ou a leu como conteúdo legível que não é pagamento, a marcação é considerada forjada e o autor citado não é punido.
+ * 3. Evitar punições injustas: se o bot não recebeu a mensagem original ou não conseguiu decifrar o conteúdo, ele não corrobora a marcação e não pune o autor citado.
+ *
+ * O registro é limitado a 1000 entradas por grupo e cada entrada expira após 1 hora.
+ * Isso garante que o registro não cresça indefinidamente e que apenas mensagens recentes sejam consideradas para corroborar ou contradizer marcações.
+ *
+ * As entradas no registro são armazenadas em um Map, onde a chave é o JID do grupo e o valor é outro Map que mapeia o ID da mensagem para um objeto contendo informações sobre o autor, o estado do conteúdo e o timestamp da entrada.
+ *
+ * O estado do conteúdo pode ser "payment" (mensagem de pagamento), "other" (conteúdo legível que não é pagamento) ou "unreadable" (conteúdo que não pôde ser decifrado).
  */
 
 const ENVELOPE_TTL_MS = 60 * 60 * 1000;
