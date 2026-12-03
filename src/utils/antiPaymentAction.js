@@ -4,7 +4,9 @@
  * grupo, remover o autor, apagar a mensagem e limpar o chat, com deduplicação e
  * coalescência sob rajada, vive em paymentDefenseState.js.
  *
- * @author Dev Gui
+ * O anti-payment é um mecanismo de defesa do bot contra mensagens de pagamento maliciosas ou indesejadas, que podem ser usadas para enganar ou prejudicar os membros do grupo.
+ * Ele funciona monitorando mensagens de pagamento e aplicando ações de punição, como fechar o grupo, remover o autor da mensagem e apagar a mensagem de pagamento.
+ * O objetivo é proteger os membros do grupo e manter a integridade das interações no chat.
  */
 import { BOT_LID, OWNER_LID } from "../config.js";
 import { errorLog } from "./logger.js";
