@@ -42,7 +42,7 @@ export default {
 
     await sendImageFromFile(
       path.join(ASSETS_DIR, "images", "takeshi-bot.png"),
-      "Logo do Takeshi Bot!"
+      "Logo do Bot!"
     );
 
     await delay(3000);
@@ -53,7 +53,7 @@ export default {
 
     await sendImageFromFile(
       path.join(ASSETS_DIR, "images", "takeshi-bot.png"),
-      `Logo do Takeshi Bot para você @${userLid.split("@")[0]}!`,
+      `Logo do Bot para você @${userLid.split("@")[0]}!`,
       [userLid]
     );
 
