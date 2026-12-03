@@ -1,5 +1,8 @@
 /*
 Aqui é onde vc altera as configurações do bot
+
+Você pode alterar o nome do bot, prefixo, emoji, LID do bot e do dono, diretórios de comandos e arquivos de mídia, timeout por evento, plataforma de API's, token da Spider X API, chave da Linker API, grupo específico para responder e modo de desenvolvimento.
+As alterações feitas aqui afetarão o comportamento do bot e como ele interage com os usuários e grupos.
 */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,17 +17,17 @@ export const PREFIX = "!";
 export const BOT_EMOJI = "⚜️";
 
 // Nome do bot (mude se preferir).
-export const BOT_NAME = "Shanks Bot";
+export const BOT_NAME = "MartinsBot";
 
 // LID do bot (no caso, o que você rodará o bot).
 // Para obter o LID do bot, use o comando <prefixo>lid respondendo em cima de uma mensagem do número do bot
 // Troque o <prefixo> pelo prefixo do bot (ex: /lid).
-export const BOT_LID = "30658164457495@lid";
+export const BOT_LID = "1234567890@lid";
 
 // LID do dono do bot (no caso, o seu!).
 // Para obter o LID do dono do bot, use o comando <prefixo>meu-lid
 // Troque o <prefixo> pelo prefixo do bot (ex: /meu-lid).
-export const OWNER_LID = "111759411142906@lid";
+export const OWNER_LID = "1234567890@lid";
 
 // Diretório dos comandos
 export const COMMANDS_DIR = path.join(__dirname, "commands");
