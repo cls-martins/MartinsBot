@@ -1,4 +1,7 @@
 # configuração para a criação de imagem do comando !ship
+# O script cria uma imagem de "ship" (casal) com fotos de perfil, porcentagem de compatibilidade e elementos decorativos.
+# A imagem final é salva em um arquivo JPEG.
+# O script utiliza a biblioteca Pillow para manipulação de imagens e urllib para baixar as fotos de perfil.
 
 import sys
 import os
