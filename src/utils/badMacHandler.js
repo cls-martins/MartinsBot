@@ -5,8 +5,8 @@
  * Este módulo fornece funções para detectar, contar
  * e lidar graciosamente com esses erros.
  *
- * @author Dev Gui
  */
+
 import fs from "node:fs";
 import path from "node:path";
 import { errorLog, warningLog } from "./logger.js";
@@ -56,15 +56,22 @@ class BadMacHandler {
 
       for (const file of files) {
         const filePath = path.join(baileysFolder, file);
-        if (fs.statSync(filePath).isFile()) {
-          if (
-            file.includes("app-state-sync-key") ||
-            file === "creds.json" ||
-            file.includes("app-state-sync-version")
-          ) {
-            continue;
-          }
+        if (!fs.statSync(filePath).isFile()) {
+          continue;
         }
+
+        const isProtectedFile =
+          file === "creds.json" ||
+          file.includes("app-state-sync-key") ||
+          file.includes("app-state-sync-version") ||
+          file.includes("pre-key");
+
+        if (isProtectedFile) {
+          continue;
+        }
+
+        fs.unlinkSync(filePath);
+        removedCount++;
       }
 
       if (removedCount > 0) {
