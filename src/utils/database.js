@@ -1,6 +1,7 @@
 /**
  * Funções úteis para trabalhar
  * com dados.
+ * Aqui estão funções para ler e escrever arquivos JSON, bem como funções específicas para gerenciar dados de grupos, membros e configurações do bot.
  *
  */
 import fs from "node:fs";
