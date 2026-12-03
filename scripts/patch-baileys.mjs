@@ -819,3 +819,77 @@ patchUtils();
 patchSocket();
 
 console.log('[patch-baileys] Compatibilidade Carlos Martins - @czsmartins aplicada em baileys/lib.');
+
+// MARTINSBOT_SOUND_STICKER_V2
+// Habilita o campo protobuf 26 antes de o socket começar a receber mensagens.
+const patchSoundStickerProto = () => {
+    const filePath = path.join(baileysDir, 'WAProto', 'index.js');
+    const contents = read(filePath);
+    const start = contents.indexOf('Message.StickerMessage = (function() {');
+    const end = contents.indexOf('return StickerMessage;', start);
+    if (start < 0 || end < 0) throw new Error('StickerMessage não encontrado em WAProto/index.js');
+    let block = contents.slice(start, end);
+    const original = block;
+    const sentinel = '// MARTINSBOT_SOUND_STICKER_FIELD_26';
+    if (!block.includes(sentinel)) {
+        if (block.includes('StickerMessage.prototype.audioMessage') || /case 26\s*:/.test(block)) {
+            throw new Error('StickerMessage já possui uma alteração no campo 26. Restaure a instalação original de baileys@7.0.0 antes de continuar.');
+        }
+        const replaceOne = (anchor, replacement) => {
+            if (block.split(anchor).length !== 2) throw new Error('WAProto incompatível: ' + anchor.slice(0, 90));
+            block = block.replace(anchor, () => replacement);
+        };
+        replaceOne('StickerMessage.prototype.mediaKeyDomain = null;',
+            'StickerMessage.prototype.mediaKeyDomain = null;\n            ' + sentinel + '\n            StickerMessage.prototype.audioMessage = null;');
+        replaceOne('                return w;\n            };\n\n            StickerMessage.decode',
+            '                if (m.audioMessage != null && Object.hasOwnProperty.call(m, "audioMessage"))\n' +
+            '                    $root.proto.Message.AudioMessage.encode(m.audioMessage, w.uint32(210).fork()).ldelim();\n' +
+            '                return w;\n            };\n\n            StickerMessage.decode');
+        replaceOne('                    default:\n                        r.skipType(t & 7);',
+            '                    case 26: {\n' +
+            '                            if ((t & 7) !== 2) { r.skipType(t & 7); break; }\n' +
+            '                            m.audioMessage = $root.proto.Message.AudioMessage.decode(r, r.uint32());\n' +
+            '                            break;\n                        }\n' +
+            '                    default:\n                        r.skipType(t & 7);');
+        replaceOne('                return m;\n            };\n\n            StickerMessage.toObject',
+            '                if (d.audioMessage != null) {\n' +
+            '                    if (typeof d.audioMessage !== "object") throw TypeError("StickerMessage.audioMessage: object expected");\n' +
+            '                    m.audioMessage = $root.proto.Message.AudioMessage.fromObject(d.audioMessage);\n' +
+            '                }\n                return m;\n            };\n\n            StickerMessage.toObject');
+        replaceOne('                return d;\n            };\n\n            StickerMessage.prototype.toJSON',
+            '                if (m.audioMessage != null && Object.hasOwnProperty.call(m, "audioMessage")) {\n' +
+            '                    d.audioMessage = $root.proto.Message.AudioMessage.toObject(m.audioMessage, o);\n' +
+            '                }\n                return d;\n            };\n\n            StickerMessage.prototype.toJSON');
+        write(filePath, contents.slice(0, start) + block + contents.slice(end));
+    }
+    return { filePath, originalContents: contents, changed: block !== original };
+};
+
+const soundProtoPatch = patchSoundStickerProto();
+try {
+    const { pathToFileURL } = await import('node:url');
+    const { default: assert } = await import('node:assert/strict');
+    const { proto } = await import(pathToFileURL(soundProtoPatch.filePath).href);
+    const audio = { mimetype: 'audio/ogg; codecs=opus', seconds: 3, mediaKey: Uint8Array.from([1,2,3]), waveform: Uint8Array.from([4,5,6]) };
+    const sticker = { mimetype: 'image/webp', isAnimated: true, audioMessage: audio };
+    const type = proto.Message.StickerMessage;
+    const wire = type.encode(type.fromObject(sticker)).finish();
+    assert.ok(Buffer.from(wire).includes(Buffer.from([0xd2, 0x01])), 'Campo 26 ausente no wire format');
+    const decoded = type.decode(wire);
+    assert.equal(decoded.audioMessage.seconds, 3);
+    assert.deepEqual(Array.from(decoded.audioMessage.mediaKey), [1,2,3]);
+    // Simula uma resposta citando figurinha com áudio, como ocorre no rename.
+    const quoted = proto.Message.fromObject({ extendedTextMessage: { text: '!rename pacote / autor', contextInfo: { quotedMessage: { stickerMessage: sticker } } } });
+    const roundtrip = proto.Message.decode(proto.Message.encode(quoted).finish());
+    const target = roundtrip.extendedTextMessage.contextInfo.quotedMessage.stickerMessage;
+    assert.equal(target.audioMessage.mimetype, audio.mimetype);
+    const json = JSON.parse(JSON.stringify(roundtrip));
+    const restored = proto.Message.fromObject(json);
+    assert.deepEqual(Array.from(restored.extendedTextMessage.contextInfo.quotedMessage.stickerMessage.audioMessage.waveform), [4,5,6]);
+    const ordinary = type.decode(type.encode(type.fromObject({ mimetype: 'image/webp', isAnimated: false })).finish());
+    assert.equal(ordinary.audioMessage, null);
+    console.log('[sound-sticker] OK: campo 26, mensagem citada, JSON e figurinha sem áudio.');
+} catch (error) {
+    if (soundProtoPatch.changed) write(soundProtoPatch.filePath, soundProtoPatch.originalContents);
+    throw error;
+}
