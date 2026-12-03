@@ -19,67 +19,22 @@ export async function onGroupParticipantsUpdate({
   action,
 }) {
   try {
-    if (!remoteJid.endsWith("@g.us")) {
-      return;
-    }
-
-    if (!isActiveGroup(remoteJid)) {
-      return;
-    }
+    if (!remoteJid.endsWith("@g.us")) return;
+    if (!isActiveGroup(remoteJid)) return;
 
     const userLid = extractUserLid(data);
-
+    let message;
     if (isActiveWelcomeGroup(remoteJid) && action === "add") {
-      const { image, caption } = await getWelcomeMessage(socket, userLid);
-      const hasMemberMention = caption.includes("@member");
-
-      const mentions = [];
-      let finalWelcomeMessage = caption;
-
-      if (hasMemberMention) {
-        const userNumber = onlyNumbers(userLid);
-        finalWelcomeMessage = caption.replace("@member", `@${userNumber}`);
-        mentions.push(userLid);
-      }
-
-      if (image) {
-        await socket.sendMessage(remoteJid, {
-          image,
-          caption: finalWelcomeMessage,
-          mentions,
-        });
-      } else {
-        await socket.sendMessage(remoteJid, {
-          text: finalWelcomeMessage,
-          mentions,
-        });
-      }
+      message = await getWelcomeMessage(socket, userLid, remoteJid);
     } else if (isActiveExitGroup(remoteJid) && action === "remove") {
-      const { image, caption } = await getExitMessage(socket, userLid);
-      const hasMemberMention = caption.includes("@member");
+      message = await getExitMessage(socket, userLid, remoteJid);
+    } else return;
 
-      const mentions = [];
-      let finalExitMessage = caption;
-
-      if (hasMemberMention) {
-        const userNumber = onlyNumbers(userLid);
-        finalExitMessage = caption.replace("@member", `@${userNumber}`);
-        mentions.push(userLid);
-      }
-
-      if (image) {
-        await socket.sendMessage(remoteJid, {
-          image,
-          caption: finalExitMessage,
-          mentions,
-        });
-      } else {
-        await socket.sendMessage(remoteJid, {
-          text: finalExitMessage,
-          mentions,
-        });
-      }
-    }
+    const { image, caption } = message;
+    const mentions = caption.includes("@member") ? [userLid] : [];
+    const text = caption.replaceAll("@member", `@${onlyNumbers(userLid)}`);
+    if (image) await socket.sendMessage(remoteJid, { image, caption: text, mentions });
+    else await socket.sendMessage(remoteJid, { text, mentions });
   } catch (error) {
     errorLog(`Erro em onGroupParticipantsUpdate: ${error.message}`);
     errorLog(JSON.stringify(error, null, 2));
