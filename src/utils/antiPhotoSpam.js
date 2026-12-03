@@ -1,5 +1,11 @@
 /*
-Configurações do comando anti-spam-foto
+  * antiPhotoSpam.js
+Este arquivo contém funções para detectar e lidar com spam de fotos em grupos do WhatsApp, utilizando a biblioteca Baileys.
+  * Ele monitora mensagens de imagem enviadas por participantes do grupo e verifica se a mesma foto foi enviada repetidamente em um curto período de tempo.
+  * Se o limite de repetições for excedido, o bot pode apagar as mensagens repetidas e, opcionalmente, banir o participante que enviou o spam.
+  * O objetivo é proteger os membros do grupo e manter a integridade das interações no chat, evitando que participantes enviem a mesma imagem várias vezes em rajadas.
+  * O módulo utiliza um cache de metadados do grupo para verificar se o participante é administrador, evitando ações contra administradores.
+  * Ele também mantém um histórico recente de fotos enviadas por cada participante, com contagem e timestamps, para determinar se uma foto foi repetida dentro da janela de tempo configurada.
 */
 
 import crypto from "crypto";
