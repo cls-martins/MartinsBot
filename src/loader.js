@@ -4,7 +4,21 @@
  * que serão escutados pelo
  * socket do WhatsApp.
  *
- * @author Dev Gui
+ * Aqui, você pode adicionar novos eventos ou modificar os existentes.
+ * Lista de alguns eventos disponíveis:
+ * 1. messages.upsert
+ * 2. call
+ * 3. connection.update 
+ * 4. connection.phone-change
+ * 5. connection.close
+ * 6. connection.open
+ * 7. connection.error
+ * 8. connection.qr
+ * 9. connection.auth-state.update
+ * 10. connection.unexpected-error
+ * 11. connection.unexpected-close
+ * 12. connection.unexpected-reconnect
+ * 13. connection.unexpected-disconnect
  */
 import { onCall } from "./middlewares/onCall.js";
 import { onMessagesUpsert } from "./middlewares/onMesssagesUpsert.js";
