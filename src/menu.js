@@ -12,7 +12,7 @@ export function menuMessage(groupJid) {
 
   const prefix = getPrefix(groupJid);
 
-  return `╭─「 Me chamo ShanksBot! 」─╮
+  return `╭─「 Me chamo ${BOT_NAME}! 」─╮
 ┃${readMore()}
 ┠ Prefixo: ${prefix}
 ┠ Versão: ${pkg.version}
@@ -21,6 +21,16 @@ export function menuMessage(groupJid) {
 ┠ *!regras* para regras do grupo
 ┃
 ┗═════─「⚜️」─══════
+
+
+╭══─「 Stickers 」─══
+┃
+┠ ${prefix}sticker
+┠ ${prefix}sticker-audio
+┠ ${prefix}rename
+┠ ${prefix}toimg
+┃
+┗═══─「⚜️」─═══
 
 
 ╭══─「 Menus 」─══
@@ -41,16 +51,6 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}frase
 ┠ ${prefix}conselho
 ┠ ${prefix}falar
-┃
-┗═══─「⚜️」─═══
-
-
-╭══─「 Stickers 」─══
-┃
-┠ ${prefix}sticker
-┠ ${prefix}sticker-audio
-┠ ${prefix}rename
-┠ ${prefix}toimg
 ┃
 ┗═══─「⚜️」─═══
 
