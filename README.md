@@ -1,6 +1,6 @@
-# ShanksBot
+# MartinsBot
 
-![ShanksBot - Flk takeshi-bot](./assets/images/takeshi-bot.png)
+![MartinsBot - Flk takeshi-bot](./assets/images/takeshi-bot.png)
 
 [![Version](https://img.shields.io/badge/Vers%C3%A3o-8.11.0-blue)](https://github.com/guiireal/takeshi-bot)
  > Base para bots de WhatsApp multifuncional com diversos comandos prontos.
@@ -32,7 +32,7 @@
 # Importante!
 ## Leia o conteúdo abaixo antes de qualquer coisa.
 
-O código deste repositório está alterado para ser usado como ShanksBot. Utilize o https://github.com/guiireal/takeshi-bot como repositório de instalação de teste e repositório de auxílio, para depois aplicar a instalação através deste. 
+O código deste repositório está alterado para ser usado como MartinsBot. Utilize o https://github.com/guiireal/takeshi-bot como repositório de instalação de teste e repositório de auxílio, para depois aplicar a instalação através deste. 
 ### LEIA O TUTORIAL COMPLETO! ESTÁ COM O CONTEÚDO DIFERENTE DO TAKESHI-BOT
 
 ## Sobre este projeto
@@ -73,13 +73,13 @@ cd ~/storage
 4 - Clone o repositório.
 
 ```sh
-git clone https://github.com/cls-martins/shanksbot.git
+git clone https://github.com/cls-martins/martinsbot.git
 ```
 
 5 - Entre na pasta que foi clonada.
 
 ```sh
-cd shanksbot
+cd martinsbot
 ```
 
 6 - Habilite permissões de leitura e escrita (faça apenas 1x esse passo).
@@ -156,7 +156,7 @@ export const PREFIX = "!";
 export const BOT_EMOJI = "⚜️";
 
 // Nome do bot (mude se preferir).
-export const BOT_NAME = "ShanksBot ";
+export const BOT_NAME = "MartinsBot";
 
 // LID do bot (no caso, o que você rodará o bot).
 // Para obter o LID do bot, use o comando <prefixo>lid respondendo em cima de uma mensagem do número do bot
@@ -246,7 +246,7 @@ cd $env:USERPROFILE\Desktop
 6 - Clone o repositório.
 
 ```sh
-git clone https://github.com/cls-martins/shanksbot.git
+git clone https://github.com/cls-martins/martinsbot.git
 ```
 
 7 - Entre na pasta clonada.
@@ -303,7 +303,7 @@ export const PREFIX = "!";
 export const BOT_EMOJI = "⚜️";
 
 // Nome do bot (mude se preferir).
-export const BOT_NAME = "ShanksBot ";
+export const BOT_NAME = "MartinsBot";
 
 // LID do bot (no caso, o que você rodará o bot).
 // Para obter o LID do bot, use o comando <prefixo>lid respondendo em cima de uma mensagem do número do bot
@@ -337,7 +337,7 @@ export default {
   commands: ["feedback", "reportar", "bug", "report", "sugestao"],
   usage: `${PREFIX}reportar <sua mensagem / descrição do erro>`,
 ```
-Você pode apagar os arquivos `biocard`, `cinema` e `newgen` que estão configurados como parceiros
+Você pode apagar os arquivos `biocard.js`, `cinema.js` e `newgen.js` que estão configurados como parceiros
 em `src\commands\member`
 
 
@@ -535,5 +535,5 @@ Abra o termux, digite `termux-setup-storage` e depois, aceite as permissões
 ## Finalização
 Esse código pertence de primeira mão ao repo: https://github.com/guiireal/takeshi-bot 
 
-O ShanksBot é o Bot principal de um grupo de shitposting! 
+O MartinsBot é o Bot principal de um grupo de shitposting! 
 https://newgen-shitpost.vercel.app 
