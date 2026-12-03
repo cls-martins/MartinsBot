@@ -75,7 +75,7 @@ export function buildRichCodeResponse({
   language = "javascript",
   code,
   footer,
-  prefix = "takeshi-code",
+  prefix = "bot-code",
 }) {
   const submessages = [
     title ? makeTextSubmessage(title) : null,
@@ -102,7 +102,7 @@ export async function sendRichCodeMessage(
   return sendRichResponseMessage(socket, remoteJid, richResponse, quoted);
 }
 
-export function buildRichResponse(submessages, prefix = "takeshi-code") {
+export function buildRichResponse(submessages, prefix = "bot-code") {
   return {
     messageType: 1,
     submessages,
@@ -206,7 +206,7 @@ function buildBotMetadata(extraCapabilities = []) {
       premiumModelStatus: "AVAILABLE",
     },
     botAgeCollectionMetadata: {},
-    botResponseId: buildResponseId("takeshi-code"),
+    botResponseId: buildResponseId("bot-code"),
     verificationMetadata: {
       proofs: [],
     },
