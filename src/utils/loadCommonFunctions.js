@@ -3,6 +3,9 @@
  * do bot. (Otimizado com Cache de Grupo)
  * só altere se você tiver certeza com o que quer mexer.
  *
+ * Esteja ciente que aqui temos funções que são usadas em diversos lugares do bot, então qualquer alteração pode afetar o funcionamento geral.
+ * Você deve ter cuidado ao modificar essas funções, pois elas são essenciais para o funcionamento do bot e podem impactar várias partes do código.
+ * Como essas funções são amplamente utilizadas, qualquer alteração deve ser feita com cautela e testada adequadamente para garantir que não haja efeitos colaterais indesejados.
  */
 import { delay } from "baileys";
 import fs from "node:fs";
