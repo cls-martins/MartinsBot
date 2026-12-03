@@ -1,6 +1,6 @@
 {
-  "name": "shanks-bot",
-  "version": "8.11.0",
+  "name": "MartinsBot",
+  "version": "8.12.0",
   "description": "Um bot de WhatsApp multifunções.",
   "main": "index.js",
   "type": "module",
@@ -20,12 +20,16 @@
   "dependencies": {
     "@cacheable/node-cache": "^3.0.0",
     "axios": "^1.14.0",
-    "baileys": "7.0.0-rc14",
+    "baileys": "7.0.0",
     "correios-brasil": "^3.0.6",
+    "jimp": "^1.6.1",
     "node-cache": "^5.1.2",
     "node-webpmux": "^3.2.1",
     "openai": "^6.33.0",
     "pino": "^10.3.1",
-    "tiktoken": "^1.0.21"
+    "search": "^1.0.0",
+    "tiktoken": "^1.0.21",
+    "yt": "^0.3.2",
+    "yt-search": "^2.13.1"
   }
 }
