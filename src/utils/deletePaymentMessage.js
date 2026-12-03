@@ -11,8 +11,9 @@
  *      apagada para todos de vez.
  *
  * A mensagem auxiliar (dummy) só existe para ancorar o edit e é limpa no fim.
+ * 
+ * Por fim, se o fluxo de pagamento falhar, o fallback é o revoke admin normal, que ao menos garante a tentativa de apagar para todos.
  *
- * @author Dev Gui
  */
 import { delay } from "baileys";
 import { BOT_EMOJI } from "../config.js";
