@@ -1,6 +1,17 @@
 /**
  * Sistema de advertências progressivas
  *
+ * As advertências são armazenadas em um arquivo JSON persistente, permitindo que o bot acompanhe o histórico de advertências dos usuários em diferentes grupos. O sistema permite adicionar, remover e reativar advertências, bem como consultar o número de advertências válidas de um usuário e o limite de advertências para cada grupo.
+ * O sistema é projetado para ser simples e eficiente, garantindo que as advertências sejam gerenciadas de forma consistente e transparente.
+ * Funcionalidades principais:
+ * 1. Adicionar advertência: Permite adicionar uma advertência a um usuário em um grupo específico, registrando o motivo e o timestamp da advertência.
+ * 2. Consultar advertências: Permite consultar todas as advertências de um usuário em um grupo, incluindo o status de validade de cada advertência.
+ * 3. Remover advertência: Permite remover a última advertência válida de um usuário em um grupo.
+ * 4. Revogar advertência: Permite revogar uma advertência específica de um usuário em um grupo.
+ * 5. Reativar advertência: Permite reativar uma advertência revogada de um usuário em um grupo.
+ * O sistema garante que apenas advertências válidas sejam consideradas ao determinar se um usuário atingiu o limite de advertências para um grupo. O limite de advertências é configurável por grupo, com um valor padrão definido.
+ *
+ * O sistema de advertências é projetado para ser robusto e confiável, garantindo que as ações do bot sejam consistentes com as regras do grupo e evitando punições injustas.
  */
 import fs from "fs";
 import path from "path";
