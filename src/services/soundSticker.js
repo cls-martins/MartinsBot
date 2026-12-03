@@ -31,14 +31,14 @@ const MAX_STICKER_BYTES = 950 * 1024;
 const MAX_SECONDS = 12;
 
 const STICKER_METADATA = {
-  username: "Sticker feito em Shanks Bot",
+  username: "Sticker feito em MartinsBot",
   botName: "Acesse nosso grupo! https://newgen-shitpost.vercel.app",
 };
 
 // Patch embutido para anexar AudioMessage no campo protobuf 26 de StickerMessage
 const STICKER_AUDIO_FIELD = 26;
 const STICKER_AUDIO_TAG = (STICKER_AUDIO_FIELD << 3) | 2;
-const PATCHED = Symbol.for("shanksbot.sound-sticker.encode-patched");
+const PATCHED = Symbol.for("martinsbot.sound-sticker.encode-patched");
 const pendingAudio = new Map();
 const inFlightMessages = new Set();
 
