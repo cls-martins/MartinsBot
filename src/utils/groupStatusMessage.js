@@ -1,3 +1,11 @@
+/*
+O arquivo groupStatusMessage.js fornece funções para detectar e lidar com mensagens de status de grupo no WhatsApp, utilizando a biblioteca Baileys.
+ Ele permite verificar se uma mensagem contém informações de status de grupo, como alterações de membros, configurações do grupo ou outras notificações relacionadas ao grupo.
+ - Contém funções para verificar flags de status de grupo, extrair variantes de conteúdo da mensagem e determinar se uma mensagem é uma mensagem de status de grupo.
+ - As funções são projetadas para lidar com mensagens aninhadas e estruturas complexas, garantindo que todas as variantes de conteúdo sejam verificadas para a presença de informações de status de grupo.
+ Por fim , o módulo fornece uma maneira de identificar mensagens de status de grupo, permitindo que o bot tome decisões apropriadas com base no contexto da mensagem.
+*/
+
 const MAX_MESSAGE_UNWRAP_DEPTH = 5;
 const MAX_FLAG_SCAN_DEPTH = 8;
 
