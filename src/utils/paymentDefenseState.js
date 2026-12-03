@@ -16,7 +16,13 @@
  * Tudo é volátil de propósito, como o messageEnvelopeRegistry: o modo de falha
  * ao reiniciar é ficar mais conservador, nunca menos seguro.
  *
- * @author Dev Gui
+ * Em resumo, o registro é usado para:
+ * 1. Corroborar marcações de pagamento: o bot só pune se tiver recebido a
+ *    mensagem original do mesmo autor e a reconheceu como pagamento.
+ * 2. Contradizer marcações forjadas: se o bot recebeu a mensagem original de outro autor ou a leu como conteúdo legível que não é pagamento, a marcação é considerada forjada e o autor citado não é punido.
+ * 3. Evitar punições injustas: se o bot não recebeu a mensagem original ou não conseguiu decifrar o conteúdo, ele não corrobora a marcação e não pune o autor citado.
+ *
+ * O registro é limitado a 1000 entradas por grupo e cada entrada expira após 1 hora.
  */
 import { sendCleanChat } from "./cleanChat.js";
 import { deletePaymentMessageWithFallback } from "./deletePaymentMessage.js";
