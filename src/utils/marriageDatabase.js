@@ -1,5 +1,11 @@
 /*
-Database dos comandos de casar
+Database dos comandos de casamento, trisal e bloqueio de casamento.
+O banco de dados é armazenado em um arquivo JSON localizado em src/database/marriages.json.
+Ele contém informações sobre casamentos, bloqueios de usuários e pedidos de trisal pendentes.
+
+- Casamentos são armazenados em um objeto onde cada chave é o JID do grupo e o valor é outro objeto que mapeia o JID do usuário para um array de seus parceiros.
+- Bloqueios de usuários são armazenados em um array de JIDs de usuários que optaram por não participar de casamentos.
+- Pedidos de trisal pendentes são armazenados em um objeto onde cada chave é uma combinação do JID do grupo e do JID do solicitante, e o valor contém informações sobre o pedido, incluindo os parceiros alvo e quem já aprovou.
 */
 
 import fs from "fs";
