@@ -9,7 +9,6 @@ import { readMore } from "./utils/index.js";
 
 export function menuMessage(groupJid) {
   const date = new Date();
-
   const prefix = getPrefix(groupJid);
 
   return `╭═════─「 Admins 」─════╮
@@ -17,7 +16,8 @@ export function menuMessage(groupJid) {
 ┠ Prefixo: ${prefix}
 ┠ Versão: ${pkg.version}
 ┃
-┠ *!info* para ajuda em comandos
+┠ *${prefix}info* para ajuda em comandos
+┠ *${prefix}gerenciar* para painel interativo
 ┃
 ┗═════─「⚜️」─══════
 
