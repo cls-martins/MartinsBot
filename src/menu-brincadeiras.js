@@ -24,7 +24,6 @@ export function menuMessage(groupJid) {
 
 ╭══─「 Brincadeiras 」─══
 ┃
-┠ ${prefix}fakechat
 ┠ ${prefix}perfil
 ┠ ${prefix}ship
 ┠ ${prefix}casar
@@ -33,12 +32,8 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}divorciar
 ┠ ${prefix}trisal
 ┠ ${prefix}fofoca
-┠ ${prefix}beijar
-┠ ${prefix}abraçar
-┠ ${prefix}jantar
-┠ ${prefix}lutar
-┠ ${prefix}matar
-┠ ${prefix}socar
+┠ ${prefix}ranking
+┠ ${prefix}fakechat
 ┃
 ┗═══─「⚜️」─═══
 
@@ -47,25 +42,24 @@ export function menuMessage(groupJid) {
 ┃
 ┠ ${prefix}dado
 ┠ ${prefix}ppt
+┠ ${prefix}cbm
 ┠ ${prefix}buckshot
 ┃
 ┗═══─「⚜️」─═══
 
 
-╭══─「 Ranking 」─══
+╭══─「 Interações 」─══
 ┃
-┠ ${prefix}rank-legal
-┠ ${prefix}rank-triste
-┠ ${prefix}rank-feliz
-┠ ${prefix}rank-beleza
-┠ ${prefix}rank-feio
-┠ ${prefix}rank-rico
-┠ ${prefix}rank-pobre
-┠ ${prefix}rank-chato
-┠ ${prefix}rank-corno
-┠ ${prefix}rank-gostoso
-┠ ${prefix}rank-inteligente
-┠ ${prefix}rank-dorminhoco
+┠ ${prefix}beijar
+┠ ${prefix}abraçar
+┠ ${prefix}jantar
+┠ ${prefix}lutar
+┠ ${prefix}matar
+┠ ${prefix}socar
+┠ ${prefix}chutar
+┠ ${prefix}morder
+┠ ${prefix}carinho
+┠ ${prefix}ignorar
 ┃
 ┗═══─「⚜️」─═══`;
 }
