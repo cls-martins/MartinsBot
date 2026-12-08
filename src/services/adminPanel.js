@@ -27,20 +27,28 @@ import { getAllWarns, getWarnLimit, removeLastWarn } from '../utils/warnSystem.j
 import { getAntiPhotoConfig, setAntiPhotoConfig } from '../utils/antiPhotoSpam.js';
 import { DEFAULT_MESSAGES, getGroupCaption, setGroupCaption } from '../utils/groupMessages.js';
 
+// Aviso de punição de cada proteção, conforme o que o código faz de
+// verdade (verificado em messageHandler.js, onCall.js,
+// antiPaymentAction.js, quotedLinkAction.js e antiPhotoSpam.js):
+// - ban na hora: link, ligação, pagamento, status de grupo, spam de foto.
+// - só apaga a mensagem, sem banir: áudio, imagem, vídeo, figurinha,
+//   documento, evento, produto.
+// - lottie: nenhum lugar do código lê essa proteção para apagar ou
+//   banir, ela só liga/desliga o estado. O aviso diz isso.
 const restrictions = [
-  ['link', 'Links', null],
-  ['audio', 'Áudios', 'anti-audio'],
-  ['image', 'Imagens', 'anti-image'],
-  ['video', 'Vídeos', 'anti-video'],
-  ['sticker', 'Figurinhas', 'anti-sticker'],
-  ['document', 'Documentos', 'anti-document'],
-  ['event', 'Eventos', 'anti-event'],
-  ['product', 'Produtos', 'anti-product'],
-  ['call', 'Ligações', 'anti-call'],
-  ['payment', 'Pagamentos', 'anti-payment'],
-  ['status', 'Status de grupo', 'anti-status-grupo'],
-  ['lottie', 'Lottie stickers', 'anti-lottieSticker'],
-  ['photo', 'Spam de foto', null],
+  ['link', 'Links', null, '⚠️ Quem enviar link é banido do grupo na hora e a mensagem é apagada.'],
+  ['audio', 'Áudios', 'anti-audio', '⚠️ A mensagem de áudio é apagada na hora, mas o membro não é banido.'],
+  ['image', 'Imagens', 'anti-image', '⚠️ A mensagem de imagem é apagada na hora, mas o membro não é banido.'],
+  ['video', 'Vídeos', 'anti-video', '⚠️ A mensagem de vídeo é apagada na hora, mas o membro não é banido.'],
+  ['sticker', 'Figurinhas', 'anti-sticker', '⚠️ A figurinha é apagada na hora, mas o membro não é banido.'],
+  ['document', 'Documentos', 'anti-document', '⚠️ O documento é apagado na hora, mas o membro não é banido.'],
+  ['event', 'Eventos', 'anti-event', '⚠️ A mensagem de evento é apagada na hora, mas o membro não é banido.'],
+  ['product', 'Produtos', 'anti-product', '⚠️ A mensagem de produto é apagada na hora, mas o membro não é banido.'],
+  ['call', 'Ligações', 'anti-call', '⚠️ Quem ligar no grupo é banido do grupo na hora.'],
+  ['payment', 'Pagamentos', 'anti-payment', '⚠️ Quem enviar mensagem de pagamento é banido do grupo na hora e a mensagem é apagada.'],
+  ['status', 'Status de grupo', 'anti-status-grupo', '⚠️ Quem marcar status no grupo é banido do grupo na hora e a mensagem é apagada.'],
+  ['lottie', 'Lottie stickers', 'anti-lottieSticker', '⚠️ Atenção: não encontrei no código a ação dessa proteção, ela só liga/desliga o estado e não apaga nem bane sozinha.'],
+  ['photo', 'Spam de foto', null, '⚠️ Quem repetir a mesma foto várias vezes em sequência é banido do grupo na hora e as mensagens são apagadas.'],
 ];
 const banner = path.join(ASSETS_DIR, 'images', 'takeshi-bot.png');
 const size = 7;
@@ -341,7 +349,7 @@ export async function handleAdminPanel(ctx) {
 
   if (action === 'anti') {
     const p = paginate(restrictions.map(r=>option(`${antiState(group,r)?'ON':'OFF'} | ${r[1]}`,`protecao ${r[0]}`,antiState(group,r)?'Ativado':'Desativado')),Number(target||0),'anti');
-    return screen('SISTEMAS ANTI',`${roleLine}\n\nPágina ${p.current+1}/${p.max+1}. Escolha a proteção.`,p.rows);
+    return screen('SISTEMAS ANTI',`${roleLine}\n\nPágina ${p.current+1}/${p.max+1}. Escolha a proteção.\n\n⚠️ Ban na hora: Links, Ligações, Pagamentos, Status de grupo e Spam de foto.\n⚠️ Só apaga a mensagem, sem banir: Áudios, Imagens, Vídeos, Figurinhas, Documentos, Eventos e Produtos.`,p.rows);
   }
 
   if (action === 'protecao' || action === 'anti-set') {
@@ -352,7 +360,7 @@ export async function handleAdminPanel(ctx) {
     }
     if (action === 'protecao') {
       const enabled = antiState(group,r);
-      return screen(r[1],`${roleLine}\n\nEstado: ${status(enabled)}. Alterar esta proteção pode causar exclusão de mensagens ou remoção de membros, conforme as regras atuais.`,[option(enabled?'Desativar agora':'Ativar agora',`anti-set ${target} ${enabled?0:1}`),option('Voltar','anti 0')]);
+      return screen(r[1],`${roleLine}\n\nEstado: ${status(enabled)}.\n\n${r[3] || ''}`,[option(enabled?'Desativar agora':'Ativar agora',`anti-set ${target} ${enabled?0:1}`),option('Voltar','anti 0')]);
     }
     if (!['0','1'].includes(value)) {
       await replyError('Estado inválido. Use ativar ou desativar pelo painel.');
