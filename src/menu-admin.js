@@ -22,29 +22,6 @@ export function menuMessage(groupJid) {
 ┗═════─「⚜️」─══════
 
 
-╭══─「 Anti Mensagens 」─══
-┃
-┠ ${prefix}anti-audio (1/0)
-┠ ${prefix}anti-call (1/0)
-┠ ${prefix}anti-image (1/0)
-┠ ${prefix}anti-video (1/0)
-┠ ${prefix}anti-link (1/0)
-┠ ${prefix}anti-sticker (1/0)
-┠ ${prefix}anti-lottie-sticker (1/0)
-┠ ${prefix}anti-payment (1/0)
-┠ ${prefix}anti-document (1/0)
-┠ ${prefix}anti-event (1/0)
-┠ ${prefix}anti-product (1/0)
-┠ ${prefix}anti-status-grupo (1/0)
-┠ ${prefix}anti-spam-foto
-┃
-┠─Essas mensagens bloqueiam a ação
-┃ selecionada e dá ban na hora em
-┃ membros que enviarem/faça algo.
-┃
-┗════─「⚜️」─══════
-
-
 ╭══─「 Funções Rápidas 」─══
 ┃
 ┠ ${prefix}ban
@@ -66,13 +43,10 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}mute
 ┠ ${prefix}desmutar
 ┠ ${prefix}warn
-┠ ${prefix}warn-lista
 ┠ ${prefix}unwarn
 ┠ ${prefix}revelar
 ┠ ${prefix}limpar-chat
 ┠ ${prefix}block-wpp
-┠ ${prefix}welcome (1/0)
-┠ ${prefix}exit (1/0)
 ┃
 ┗═════─「⚜️」─═════`;
 }
