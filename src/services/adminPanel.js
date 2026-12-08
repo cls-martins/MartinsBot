@@ -3,7 +3,7 @@ Arquivo que contém a lógica para gerenciar o painel administrativo do bot.
 Ele permite que administradores de grupos configurem mensagens de boas-vindas,
 mensagens de saída, sistemas anti-spam, membros mutados e advertências.
 
-Correção aplicada:
+
 - Diferencia dono do bot, dono do grupo, admin do grupo e membro comum.
 - O painel é exibido no grupo com menção a todos os admins e ao dono do bot.
   Sem avisos no privado e sem viewOnce.
@@ -211,7 +211,7 @@ export async function handleAdminPanel(ctx) {
       return { ok: true, via: 'texto' };
     }
     const payload = {
-      text: `*${title}*\n\n${body}\n\nSe os botões não aparecerem, atualize o WhatsApp.`,
+      text: `*${title}*\n\n${body}\n\nFuncionalidades de adm`,
       footer: 'MartinsBot | Administração',
       mentions: allMentions,
     };
@@ -249,7 +249,7 @@ export async function handleAdminPanel(ctx) {
     // como mensagem normal para os outros membros, e que o aviso
     // de atualizar o WhatsApp pode ser ignorado.
     try {
-      await sendReply('Aviso: os comandos feitos neste painel não são visíveis para os outros membros como mensagem normal. Se você viu a mensagem pedindo para atualizar o WhatsApp, pode ignorar, foi só alguém usando o painel de admin.', adminJids);
+      await sendReply('Aviso:\n\n Os comandos feitos neste painel não são visíveis para os outros membros como mensagem normal.\n\nIgnore a mensagem pedindo para atualizar o WhatsApp.', adminJids);
     } catch (e) {
       console.warn('[PAINEL] Não consegui enviar o aviso depois do painel:', e.message);
     }
