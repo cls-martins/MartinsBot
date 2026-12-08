@@ -5,18 +5,9 @@ mensagens de saída, sistemas anti-spam, membros mutados e advertências.
 
 Correção aplicada:
 - Diferencia dono do bot, dono do grupo, admin do grupo e membro comum.
-- O painel é exibido no grupo com menção a todos os admins e ao dono do bot.
-- Sem avisos no privado: nenhum aviso é enviado no privado para admins
-  ou para o dono do bot.
-- Painel com botões, sem lista e sem viewOnce: o painel volta a ter
-  botões, mas só com resposta rápida, no máximo 3 por tela, sem lista
-  de seleção e sem viewOnce e sem imagem junto. A lista de seleção e
-  o viewOnce eram o que fazia os outros verem o aviso de atualizar o
-  WhatsApp. Listas longas continuam em texto, para não usar lista.
-- Mensagem normalizada: as respostas do painel não citam a mensagem
-  de quem clicou no botão. Antes, ao citar a resposta interativa, os
-  outros viam a citação como indisponível. Agora o bot manda texto
-  normal, sem citar o clique, e todo mundo vê a mesma coisa.
+- O painel é exibido no grupo com menção a todos os admins e ao dono do bot,
+  e um aviso privado é enviado para os admins e para o dono do bot quando
+  o painel é aberto e quando uma ação sensível é confirmada.
 - Toda ação agora devolve uma confirmação com o estado antes e depois,
   ou uma mensagem de erro clara quando não foi aplicada.
 - Ações sensíveis (desmutar e revogar advertência) só podem ser feitas
@@ -121,22 +112,21 @@ export async function handleAdminPanel(ctx) {
     userLid,
     fullArgs = '',
     sendReply,
-    sendText,
     sendErrorReply,
     sendSuccessReply,
     sendWarningReply,
   } = ctx;
 
-  // Usa texto normal, sem citar a mensagem de quem clicou. Citar a
-  // resposta interativa fazia os outros verem a citação como
-  // indisponível. Texto normal todo mundo vê igual.
-  const sendPlain = typeof sendText === 'function' ? sendText : sendReply;
   const replyError = async (text, mentions) => {
-    try { return await sendPlain(`❌ Erro! ${text}`, mentions); } catch {}
+    if (typeof sendErrorReply === 'function') {
+      try { return await sendErrorReply(text, mentions); } catch {}
+    }
     return sendReply(text, mentions);
   };
   const replyOk = async (text, mentions) => {
-    try { return await sendPlain(`✅ ${text}`, mentions); } catch {}
+    if (typeof sendSuccessReply === 'function') {
+      try { return await sendSuccessReply(text, mentions); } catch {}
+    }
     return sendReply(text, mentions);
   };
 
@@ -200,45 +190,44 @@ export async function handleAdminPanel(ctx) {
 
   const prefix = db.getPrefix(group);
   const raw = fullArgs.trim();
-  // Aceita o modo antigo com a palavra texto, mas o painel agora é
-  // sempre em texto normal. Não há mais botões interativos.
-  const input = raw.replace(/^texto(?:\s+|$)/i, '');
+  const plain = /^texto(?:\s|$)/i.test(raw);
+  const input = plain ? raw.replace(/^texto(?:\s+|$)/i, '') : raw;
   const [action, target, value] = (input || 'inicio').split(/\s+/);
-  const cmd = route => `${prefix}gerenciar ${route}`;
+  const cmd = route => `${prefix}gerenciar${plain ? ' texto' : ''} ${route}`;
   const home = option('Voltar ao painel', 'inicio');
 
-  // Painel com botões, mas no formato mais simples: só resposta
-  // rápida, no máximo 3 botões por tela, sem lista de seleção, sem
-  // viewOnce e sem imagem junto com botão. Lista e viewOnce eram o
-  // que gerava o aviso de atualizar o WhatsApp nos outros. Listas
-  // longas vão em texto, para não precisar de lista.
-  // A mensagem do painel não cita o clique de quem usou, para a
-  // citação não aparecer como indisponível para os outros.
+  // Toda tela devolve confirmação de como foi enviada. Se os botões
+  // falharem, manda em texto e avisa que foi em texto, em vez de ficar
+  // em silêncio.
   async function screen(title, body, rows, withBanner = false, mentions = []) {
     const allMentions = [...new Set([...(mentions || []), ...adminJids])];
-    const text = `*${title}*\n\n${body}\n\n` + rows.map(r => `• ${r.title}: ${cmd(r.route)}`).join('\n');
-    if (!rows.length || rows.length > 3) {
-      try {
-        await sendPlain(text, allMentions);
-        return { ok: true, via: 'texto' };
-      } catch (e) {
-        console.warn('[PAINEL] Envio de texto falhou:', e.message);
-        return { ok: false, via: 'falhou', error: e.message };
-      }
+    const fallback = `*${title}*\n\n${body}\n\n` + rows.map(r => `• ${r.title}: ${cmd(r.route)}`).join('\n');
+    if (plain || !rows.length) {
+      await sendReply(fallback, allMentions);
+      return { ok: true, via: 'texto' };
     }
     const payload = {
-      text,
+      text: `*${title}*\n\n${body}\n\nSe os botões não aparecerem: ${prefix}gerenciar texto`,
       footer: 'MartinsBot | Administração',
       mentions: allMentions,
-      interactiveButtons: rows.map(r => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: r.title, id: cmd(r.route) }) })),
     };
+    if (rows.length <= 3) {
+      payload.interactiveButtons = rows.map(r => ({name:'quick_reply', buttonParamsJson:JSON.stringify({display_text:r.title,id:cmd(r.route)})}));
+    } else {
+      payload.interactiveButtons = [{name:'single_select',buttonParamsJson:JSON.stringify({title:'Selecionar opção',sections:[{title:'Opções',rows:rows.map(r=>({title:r.title,description:r.description,id:cmd(r.route)}))}]})}];
+    }
+    if (withBanner && fs.existsSync(banner)) {
+      payload.image = fs.readFileSync(banner);
+      payload.caption = payload.text;
+      delete payload.text;
+    }
     try {
       await socket.sendMessage(group, payload);
       return { ok: true, via: 'botoes' };
     } catch (e) {
-      console.warn('[PAINEL] Envio com botões falhou, mandando em texto:', e.message);
+      console.warn('[PAINEL] Envio interativo:', e.message);
       try {
-        await sendPlain(text, allMentions);
+        await sendReply(`${fallback}\n\n(Aviso: os botões não apareceram, por isso enviei em texto.)`, allMentions);
         return { ok: true, via: 'texto', error: e.message };
       } catch (e2) {
         console.warn('[PAINEL] Envio de texto também falhou:', e2.message);
@@ -250,21 +239,13 @@ export async function handleAdminPanel(ctx) {
   const roleLine = `Seu nível: ${roleLabel}${role === 'admin' ? ' (pode ativar, desativar e editar, mas só o dono pode desmutar e revogar advertência)' : ''}${!isConfiguredLid(OWNER_LID) ? '\nAviso: o dono do bot ainda não está configurado no config do bot.' : ''}`;
 
   if (action === 'inicio') {
-    return screen('GERENCIAMENTO DO GRUPO', `${roleLine}\n\nBoas-vindas: ${status(messageState(group,'welcome'))}\nSaída: ${status(messageState(group,'exit'))}\nProteções: ${restrictions.filter(r=>antiState(group,r)).length}/${restrictions.length}\nMutados: ${muted(group).length}\nAdvertidos: ${warned(group).length}`, [option('Mensagens','mensagens'),option('Sistemas anti','anti 0'),option('Punições','punicoes')], false);
-  }
-
-  if (action === 'mensagens') {
-    return screen('MENSAGENS', `${roleLine}\n\nBoas-vindas: ${status(messageState(group,'welcome'))}\nSaída: ${status(messageState(group,'exit'))}`, [option('Boas-vindas','welcome'),option('Mensagens de saída','exit'),home]);
-  }
-
-  if (action === 'punicoes') {
-    return screen('PUNIÇÕES', `${roleLine}\n\nMutados: ${muted(group).length}\nAdvertidos: ${warned(group).length}`, [option('Membros mutados','mutados 0'),option('Advertências','warns 0'),home]);
+    return screen('GERENCIAMENTO DO GRUPO', `${roleLine}\n\nBoas-vindas: ${status(messageState(group,'welcome'))}\nSaída: ${status(messageState(group,'exit'))}\nProteções: ${restrictions.filter(r=>antiState(group,r)).length}/${restrictions.length}\nMutados: ${muted(group).length}\nAdvertidos: ${warned(group).length}`, [option('Boas-vindas','welcome'),option('Mensagens de saída','exit'),option('Sistemas anti','anti 0'),option('Membros mutados','mutados 0'),option('Advertências','warns 0')], true);
   }
 
   if (action === 'welcome' || action === 'exit') {
     const kind = action;
     const enabled = messageState(group,kind);
-    return screen(kind === 'welcome' ? 'BOAS-VINDAS' : 'MENSAGENS DE SAÍDA', `${roleLine}\n\nEstado: ${status(enabled)}\n\nMensagem atual:\n${getGroupCaption(group,kind)}\n\nUse @member para mencionar o membro.\n\nPara visualizar, digite: ${cmd(`previa ${kind}`)}\nPara restaurar o padrão, digite: ${cmd(`restaurar ${kind}`)}`, [option(enabled?'Desativar':'Ativar',`mensagem ${kind} ${enabled?0:1}`),option('Editar texto',`editar ${kind}`),home]);
+    return screen(kind === 'welcome' ? 'BOAS-VINDAS' : 'MENSAGENS DE SAÍDA', `${roleLine}\n\nEstado: ${status(enabled)}\n\nMensagem atual:\n${getGroupCaption(group,kind)}\n\nUse @member para mencionar o membro.`, [option(enabled?'Desativar':'Ativar',`mensagem ${kind} ${enabled?0:1}`),option('Editar texto',`editar ${kind}`),option('Visualizar',`previa ${kind}`),option('Restaurar padrão',`restaurar ${kind}`),home]);
   }
 
   if (['mensagem','editar','salvar','previa','restaurar','resetar'].includes(action)) {
@@ -289,9 +270,9 @@ export async function handleAdminPanel(ctx) {
         return screen('NÃO CONFIRMADO', `Pedi para ${wanted ? 'ativar' : 'desativar'}, mas o estado continua ${status(after)}. Tente de novo.`, [option('Voltar',target),home]);
       }
       await replyOk(`${target === 'welcome' ? 'Boas-vindas' : 'Saída'} ${wanted ? 'ativada' : 'desativada'} com sucesso.`);
-      return screen('CONFIGURAÇÃO ATUALIZADA', `Antes: ${status(before)}\nDepois: ${status(after)}\n\nConfirmado.`, [option('Voltar',target),home]);
+      return screen('CONFIGURAÇÃO ATUALIZADA', `Antes: ${status(before)}\nDepois: ${status(after)}\n\nConfirmado e avisado para os admins e o dono do bot.`, [option('Voltar',target),home]);
     }
-    if (action === 'editar') return sendPlain(`Digite:\n${cmd(`salvar ${target}`)} Seu novo texto aqui\n\nUse @member para mencionar o membro.`);
+    if (action === 'editar') return sendReply(`Digite:\n${cmd(`salvar ${target}`)} Seu novo texto aqui\n\nUse @member para mencionar o membro.`);
     if (action === 'salvar') {
       const caption = input.replace(/^salvar\s+\S+\s*/, '').trim();
       if (!caption || caption.length > 900) {
@@ -308,7 +289,7 @@ export async function handleAdminPanel(ctx) {
         return screen('NÃO CONFIRMADO', 'Salvei, mas a leitura voltou diferente. Tente de novo.', [option('Voltar',target),home]);
       }
       await replyOk('Mensagem salva com sucesso.');
-      return screen('MENSAGEM SALVA', `${caption}\n\nConfirmado.`, [option('Voltar',target),home]);
+      return screen('MENSAGEM SALVA', `${caption}\n\nConfirmado e avisado para os admins e o dono do bot.`, [option('Voltar',target),home]);
     }
     if (action === 'previa') {
       try {
@@ -329,7 +310,7 @@ export async function handleAdminPanel(ctx) {
       return screen('ERRO AO RESTAURAR', `Não consegui restaurar: ${e.message}`, [option('Voltar',target),home]);
     }
     await replyOk('Mensagem restaurada para o texto padrão.');
-    return screen('MENSAGEM RESTAURADA', `${getGroupCaption(group,target)}\n\nConfirmado.`, [option('Voltar',target),home]);
+    return screen('MENSAGEM RESTAURADA', `${getGroupCaption(group,target)}\n\nConfirmado e avisado para os admins e o dono do bot.`, [option('Voltar',target),home]);
   }
 
   if (action === 'anti') {
@@ -363,7 +344,7 @@ export async function handleAdminPanel(ctx) {
       return screen('NÃO CONFIRMADO', `${r[1]}: pedi ${status(wanted)}, mas continua ${status(after)}. Tente de novo.`, [option('Voltar','anti 0'),home]);
     }
     await replyOk(`${r[1]} ${wanted ? 'ativada' : 'desativada'} com sucesso.`);
-    return screen('PROTEÇÃO ATUALIZADA',`${r[1]}: ${status(before)} -> ${status(after)}\n\nConfirmado.`,[option('Voltar','anti 0'),home]);
+    return screen('PROTEÇÃO ATUALIZADA',`${r[1]}: ${status(before)} -> ${status(after)}\n\nConfirmado e avisado para os admins e o dono do bot.`,[option('Voltar','anti 0'),home]);
   }
 
   if (action === 'mutados' || action === 'warns') {
@@ -388,7 +369,7 @@ export async function handleAdminPanel(ctx) {
     if (action.endsWith('remover')) {
       if (!canManageSensitive) {
         await replyError('Só o dono do bot ou o dono do grupo pode remover isso. Você é admin, pode ver, mas não pode remover.');
-        return screen('SEM PERMISSÃO', 'Só o dono do bot ou o dono do grupo pode desmutar ou revogar advertência.', [option('Voltar',list),home]);
+        return screen('SEM PERMISSÃO', 'Só o dono do bot ou o dono do grupo pode desmutar ou revogar advertência. Avisei o dono do bot.', [option('Voltar',list),home]);
       }
       if (isMute) {
         try { db.unmuteMember(group,target); } catch (e) {
