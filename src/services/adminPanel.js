@@ -239,7 +239,20 @@ export async function handleAdminPanel(ctx) {
   const roleLine = `Seu nível: ${roleLabel}${role === 'admin' ? ' (pode ativar, desativar e editar, mas só o dono pode desmutar e revogar advertência)' : ''}${!isConfiguredLid(OWNER_LID) ? '\nAviso: o dono do bot ainda não está configurado no config do bot.' : ''}`;
 
   if (action === 'inicio') {
-    return screen('GERENCIAMENTO DO GRUPO', `${roleLine}\n\nBoas-vindas: ${status(messageState(group,'welcome'))}\nSaída: ${status(messageState(group,'exit'))}\nProteções: ${restrictions.filter(r=>antiState(group,r)).length}/${restrictions.length}\nMutados: ${muted(group).length}\nAdvertidos: ${warned(group).length}`, [option('Boas-vindas','welcome'),option('Mensagens de saída','exit'),option('Sistemas anti','anti 0'),option('Membros mutados','mutados 0'),option('Advertências','warns 0')], true);
+    const result = await screen('GERENCIAMENTO DO GRUPO', `${roleLine}\n\nBoas-vindas: ${status(messageState(group,'welcome'))}\nSaída: ${status(messageState(group,'exit'))}\nProteções: ${restrictions.filter(r=>antiState(group,r)).length}/${restrictions.length}\nMutados: ${muted(group).length}\nAdvertidos: ${warned(group).length}`, [option('Boas-vindas','welcome'),option('Mensagens de saída','exit'),option('Sistemas anti','anti 0'),option('Membros mutados','mutados 0'),option('Advertências','warns 0')], true);
+    // Mensagem normal em texto depois do painel, visível para todo
+    // mundo: explica que os comandos feitos no painel não aparecem
+    // como mensagem normal para os outros membros, e que o aviso
+    // de atualizar o WhatsApp pode ser ignorado. Só manda quando o
+    // painel foi com botões, porque no modo texto já está tudo visível.
+    if (!plain) {
+      try {
+        await sendReply('Aviso: os comandos feitos neste painel não são visíveis para os outros membros como mensagem normal. Se você viu a mensagem pedindo para atualizar o WhatsApp, pode ignorar, foi só alguém usando o painel de admin. Para usar o painel em texto, digite: ' + prefix + 'gerenciar texto', adminJids);
+      } catch (e) {
+        console.warn('[PAINEL] Não consegui enviar o aviso depois do painel:', e.message);
+      }
+    }
+    return result;
   }
 
   if (action === 'welcome' || action === 'exit') {
