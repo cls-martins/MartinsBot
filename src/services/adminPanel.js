@@ -5,9 +5,11 @@ mensagens de saída, sistemas anti-spam, membros mutados e advertências.
 
 Correção aplicada:
 - Diferencia dono do bot, dono do grupo, admin do grupo e membro comum.
-- O painel é exibido no grupo com menção a todos os admins e ao dono do bot,
-  e um aviso privado é enviado para os admins e para o dono do bot quando
-  o painel é aberto e quando uma ação sensível é confirmada.
+- O painel é exibido no grupo com menção a todos os admins e ao dono do bot.
+  Sem avisos no privado e sem viewOnce.
+- Nenhuma tela diz que foi feito sem a ação ter sido verificada: cada
+  ação só mostra confirmação depois de ler o estado de novo e ver que
+  mudou de verdade.
 - Toda ação agora devolve uma confirmação com o estado antes e depois,
   ou uma mensagem de erro clara quando não foi aplicada.
 - Ações sensíveis (desmutar e revogar advertência) só podem ser feitas
@@ -23,7 +25,7 @@ import { isAdmin } from '../middlewares/index.js';
 import * as db from '../utils/database.js';
 import { getAllWarns, getWarnLimit, removeLastWarn } from '../utils/warnSystem.js';
 import { getAntiPhotoConfig, setAntiPhotoConfig } from '../utils/antiPhotoSpam.js';
-import { getGroupCaption, setGroupCaption } from '../utils/groupMessages.js';
+import { DEFAULT_MESSAGES, getGroupCaption, setGroupCaption } from '../utils/groupMessages.js';
 
 const restrictions = [
   ['link', 'Links', null],
@@ -283,7 +285,7 @@ export async function handleAdminPanel(ctx) {
         return screen('NÃO CONFIRMADO', `Pedi para ${wanted ? 'ativar' : 'desativar'}, mas o estado continua ${status(after)}. Tente de novo.`, [option('Voltar',target),home]);
       }
       await replyOk(`${target === 'welcome' ? 'Boas-vindas' : 'Saída'} ${wanted ? 'ativada' : 'desativada'} com sucesso.`);
-      return screen('CONFIGURAÇÃO ATUALIZADA', `Antes: ${status(before)}\nDepois: ${status(after)}\n\nConfirmado e avisado para os admins e o dono do bot.`, [option('Voltar',target),home]);
+      return screen('CONFIGURAÇÃO ATUALIZADA', `Antes: ${status(before)}\nDepois: ${status(after)}\n\nConfirmado.`, [option('Voltar',target),home]);
     }
     if (action === 'editar') return sendReply(`Digite:\n${cmd(`salvar ${target}`)} Seu novo texto aqui\n\nUse @member para mencionar o membro.`);
     if (action === 'salvar') {
@@ -302,7 +304,7 @@ export async function handleAdminPanel(ctx) {
         return screen('NÃO CONFIRMADO', 'Salvei, mas a leitura voltou diferente. Tente de novo.', [option('Voltar',target),home]);
       }
       await replyOk('Mensagem salva com sucesso.');
-      return screen('MENSAGEM SALVA', `${caption}\n\nConfirmado e avisado para os admins e o dono do bot.`, [option('Voltar',target),home]);
+      return screen('MENSAGEM SALVA', `${caption}\n\nConfirmado.`, [option('Voltar',target),home]);
     }
     if (action === 'previa') {
       try {
@@ -318,12 +320,24 @@ export async function handleAdminPanel(ctx) {
       return screen('PRÉVIA', 'Prévia enviada acima. Esta foi uma simulação com seu perfil.', [option('Voltar',target),home]);
     }
     if (action === 'restaurar') return screen('RESTAURAR MENSAGEM','Confirma a restauração do texto padrão?', [option('Confirmar',`resetar ${target}`),option('Cancelar',target)]);
-    try { setGroupCaption(group,target,null); } catch (e) {
-      await replyError(`Não consegui restaurar: ${e.message}`);
-      return screen('ERRO AO RESTAURAR', `Não consegui restaurar: ${e.message}`, [option('Voltar',target),home]);
+    if (action === 'resetar') {
+      const before = getGroupCaption(group,target);
+      try { setGroupCaption(group,target,null); } catch (e) {
+        await replyError(`Não consegui restaurar: ${e.message}`);
+        return screen('ERRO AO RESTAURAR', `Não consegui restaurar: ${e.message}`, [option('Voltar',target),home]);
+      }
+      const after = getGroupCaption(group,target);
+      // Só diz que restaurou se a leitura voltar igual ao padrão.
+      // Se continuar igual ao texto antigo, não é feito.
+      if (after !== DEFAULT_MESSAGES[target]) {
+        await replyError('A restauração não foi confirmada. O texto continua o antigo. Tente de novo.');
+        return screen('NÃO CONFIRMADO', `Antes: ${before}\nDepois: ${after}\n\nO texto não voltou ao padrão. Tente de novo.`, [option('Voltar',target),home]);
+      }
+      await replyOk('Mensagem restaurada para o texto padrão.');
+      return screen('MENSAGEM RESTAURADA', `${after}\n\nConfirmado.`, [option('Voltar',target),home]);
     }
-    await replyOk('Mensagem restaurada para o texto padrão.');
-    return screen('MENSAGEM RESTAURADA', `${getGroupCaption(group,target)}\n\nConfirmado e avisado para os admins e o dono do bot.`, [option('Voltar',target),home]);
+    await replyError('Opção desconhecida. Volte ao painel e tente de novo.');
+    return screen('OPÇÃO DESCONHECIDA', 'Opção desconhecida. Use o painel para escolher de novo.', [home]);
   }
 
   if (action === 'anti') {
@@ -357,7 +371,7 @@ export async function handleAdminPanel(ctx) {
       return screen('NÃO CONFIRMADO', `${r[1]}: pedi ${status(wanted)}, mas continua ${status(after)}. Tente de novo.`, [option('Voltar','anti 0'),home]);
     }
     await replyOk(`${r[1]} ${wanted ? 'ativada' : 'desativada'} com sucesso.`);
-    return screen('PROTEÇÃO ATUALIZADA',`${r[1]}: ${status(before)} -> ${status(after)}\n\nConfirmado e avisado para os admins e o dono do bot.`,[option('Voltar','anti 0'),home]);
+    return screen('PROTEÇÃO ATUALIZADA',`${r[1]}: ${status(before)} -> ${status(after)}\n\nConfirmado.`,[option('Voltar','anti 0'),home]);
   }
 
   if (action === 'mutados' || action === 'warns') {
@@ -382,7 +396,7 @@ export async function handleAdminPanel(ctx) {
     if (action.endsWith('remover')) {
       if (!canManageSensitive) {
         await replyError('Só o dono do bot ou o dono do grupo pode remover isso. Você é admin, pode ver, mas não pode remover.');
-        return screen('SEM PERMISSÃO', 'Só o dono do bot ou o dono do grupo pode desmutar ou revogar advertência. Avisei o dono do bot.', [option('Voltar',list),home]);
+        return screen('SEM PERMISSÃO', 'Só o dono do bot ou o dono do grupo pode desmutar ou revogar advertência.', [option('Voltar',list),home]);
       }
       if (isMute) {
         try { db.unmuteMember(group,target); } catch (e) {
@@ -403,9 +417,10 @@ export async function handleAdminPanel(ctx) {
       return screen('REGISTRO ATUALIZADO',isMute?'Silenciamento removido.':'Última advertência válida revogada.',[option('Voltar',list),home]);
     }
     const body = isMute ? `${tag(target)}\nMensagens apagadas: ${record[1] ?? 'Não registrado'}/8` : `${tag(target)}\nTotal: ${record[1]}/${getWarnLimit(group)}\n\n` + getAllWarns(group,target).filter(w=>w.valid).slice(-10).map(w=>`• ${String(w.reason).slice(0,120)} — ${new Date(w.timestamp).toLocaleDateString('pt-BR')}`).join('\n');
-    const removeOption = canManageSensitive
-      ? option(isMute?'Desmutar':'Revogar última',isMute ? `mute-remover ${target}` : `warn-remover ${target} ${record[1]}-${getAllWarns(group,target).filter(w=>w.valid).at(-1)?.timestamp}`)
-      : option('Remover (só dono)', 'inicio', 'Só dono do bot ou dono do grupo');
+    // O botão de remover sempre chama a remoção de verdade. Quem não
+    // for dono é bloqueado dentro do handler, com erro claro, em vez
+    // de um botão que só volta ao painel sem fazer nada.
+    const removeOption = option(isMute?'Desmutar':'Revogar última',isMute ? `mute-remover ${target}` : `warn-remover ${target} ${record[1]}-${getAllWarns(group,target).filter(w=>w.valid).at(-1)?.timestamp}`);
     return screen(isMute?'DETALHES DO MUTE':'DETALHES DAS ADVERTÊNCIAS',`${roleLine}\n\n${body}`,[removeOption,option('Voltar',list),home],false,[target]);
   }
 
