@@ -16,9 +16,8 @@
 
 1. [Explicação importante](#importante)
 2. [Sobre o Projeto](#sobre-este-projeto)
-3. [Instalação](#instalação-no-termux)
-    - [No Termux](#instalação-no-termux)
-    - [No Windows](#instalação-no-windows)
+3. [Instalação](#instalação-no-windows)
+    - [No Windows (PowerShell)](#instalação-no-windows)
 4. [Funcionalidades](#funcionalidades-gerais)
     - [Funcionalidades gerais](#funcionalidades-gerais)
 5. [Menu do bot](#onde-fica-o-menu-do-bot)
@@ -41,166 +40,14 @@ Este projeto não possui qualquer vínculo oficial com o WhatsApp. Ele foi desen
 
 Não nos responsabilizamos por qualquer uso indevido deste bot. É de responsabilidade exclusiva do usuário garantir que sua utilização esteja em conformidade com os termos de uso do WhatsApp e a legislação vigente.
 
-## Instalação no Termux (novo vídeo tutorial: [https://youtu.be/-yjn1Xe3ltg](https://youtu.be/-yjn1Xe3ltg))
+## Instalação
 
-1 - Abra o Termux e execute os comandos abaixo.
-_Não tem o Termux? [Clique aqui e baixe a última versão](https://www.mediafire.com/file/wxpygdb9bcb5npb/Termux_0.118.3_Dev_Gui.apk) ou [clique aqui e baixe versão da Play Store](https://play.google.com/store/apps/details?id=com.termux) caso a versão do MediaFire anterior não funcione._
-
-```sh
-pkg upgrade -y && pkg update -y && pkg install git -y && pkg install nodejs-lts -y && pkg install ffmpeg -y
-```
-
-2 - Habilite o acesso da pasta storage, no termux.
-
-```sh
-termux-setup-storage
-```
-
-3 - Escolha uma pasta de sua preferência pra colocar os arquivos do bot.
-
-Pastas mais utilizadas:
-
-- /sdcard
-- ~/storage/emulated/0
-- ~/storage/emulated/0/Download (muito comum quando você baixa o bot pelo .zip)
-
-No nosso exemplo, vamos para a `~/storage`
-
-```sh
-cd ~/storage
-```
-
-4 - Clone o repositório.
-
-```sh
-git clone https://github.com/cls-martins/martinsbot.git
-```
-
-5 - Entre na pasta que foi clonada.
-
-```sh
-cd martinsbot
-```
-
-6 - Habilite permissões de leitura e escrita (faça apenas 1x esse passo).
-
-```sh
-chmod -R 755 ./*
-```
-
-7 - Instale as dependências do projeto.
-
-Se você escolheu uma pasta de armazenamento compartilhado (como `/sdcard`, `~/storage/emulated/0` ou a pasta `Download`), use a flag `--no-bin-links`, pois esse tipo de armazenamento não suporta links simbólicos e o `npm install` normal vai falhar. Instale esses comandos um atrás do outro:
-
-```sh
-npm install --no-bin-links
-```
-```sh
-npm install yt search --no-bin-links
-```
-```sh
-pkg update && pkg upgrade -y
-```
-```sh
-pkg install python -y 
-```
-```sh
-pkg install python-pillow
-```
-```sh
-npm install jimp --no-bin-links
-```
-e por ultimo
-```sh
-npm install yt-dlp.yt-dlp --no-bin-links
-```
-se não funcionar, tente:
-```sh
-pip install yt-dlp --no-bin-links
-```
-Se você usou uma pasta interna do Termux (fora da `~/storage`), pode instalar normalmente (faça os comandos acima para instalar as dependencias tbm, apenas remova o "--no-bin-links" do final):
-
-```sh
-npm install
-```
-```sh
-npm install yt search
-```
-
-se o npm install yt search não funcionar, tente..
-
-```sh
-npm install yt-dlp.yt-dlp
-```
-
-8 - Execute o bot.
-
-```sh
-npm start
-```
-
-9 - Insira o número de telefone e pressione `enter`.
-
-10 - Informe o código que aparece no termux, no seu WhatsApp, [assista aqui, caso não encontre essa opção](https://youtu.be/6zr2NYIYIyc?t=5395).
-
-11 - Aguarde 10 segundos, depois digite `CTRL + C` para parar o bot.
-
-Depois configure os seguintes arquivos:
-Arquivo `config.js` que está dentro da pasta `src`.
-
-```js
-// Prefixo padrão dos comandos.
-export const PREFIX = "!";
-
-// Emoji do bot (mude se preferir).
-export const BOT_EMOJI = "⚜️";
-
-// Nome do bot (mude se preferir).
-export const BOT_NAME = "MartinsBot";
-
-// LID do bot (no caso, o que você rodará o bot).
-// Para obter o LID do bot, use o comando <prefixo>lid respondendo em cima de uma mensagem do número do bot
-// Troque o <prefixo> pelo prefixo do bot (ex: /lid).
-export const BOT_LID = "12345678901234567890@lid";
-
-// LID do dono do bot (no caso, o seu!).
-// Para obter o LID do dono do bot, use o comando <prefixo>meu-lid
-// Troque o <prefixo> pelo prefixo do bot (ex: /meu-lid).
-export const OWNER_LID = "12345678901234567890@lid";
-```
-Configure o arquivo `feedback.js` que está dentro da pasta `src\commands\member`.
-
-```js
-/*
-Comando para feedback, reportar e entre outros.
-*/
-
-import { PREFIX } from "../../config.js";
-
-// Números formatados (coloque seu número com e sem o 9º dígito para receber feedback do bot)
-// é aqui onde você deve alterar, coloque o seu número aqui.
-const OWNER_JIDS = [
-  "5511912345678@s.whatsapp.net", // Com 9
-  "551112345678@s.whatsapp.net"   // Sem 9
-];
-
-export default {
-  name: "feedback / reportar / bug",
-  description: "Envia um feedback, report de erro ou sugestão diretamente para o dono do bot",
-  commands: ["feedback", "reportar", "bug", "report", "sugestao"],
-  usage: `${PREFIX}reportar <sua mensagem / descrição do erro>`,
-```
-Você pode apagar os arquivos `biocard`, `cinema` e `newgen` que estão configurados como parceiros
-em `src\commands\member`
-
-
-12 - Inicie o bot novamente.
-
-```sh
-npm start
-```
+> ⚠️ **Recomendado: instale o bot no PowerShell, num notebook/computador.**
+> O código do bot está um pouco pesado, por isso não é aconselhável instalar e rodar ele no celular (Termux). O tutorial abaixo é só para Windows, no PowerShell.
 
 ## Instalação no Windows
+
+> ⚠️ **Instale no PowerShell, num notebook/computador.** O código do bot está um pouco pesado, por isso não é aconselhável rodar ele no celular (Termux).
 
 1 - Abra o PowerShell como administrador.
 
@@ -259,6 +106,9 @@ cd martinsbot
 
 ```sh
 npm install
+```
+```sh
+npm install @napi-rs/canvas
 ```
 ```sh
 winget install Python.Python.3.13
@@ -492,14 +342,6 @@ Caso dê erro, peça ao gemini, gpt ou Claude.. qualquer IA para ajudar. Algumas
 
 ## Erros comuns
 
-### 📁 Operação negada ao extrair a pasta
-
-O erro abaixo acontece quando é feito o download do arquivo ZIP direto no celular em algumas versões do apk ZArchiver e também de celulares sem root.
-
-Para resolver, siga o [tutorial de instalação via git clone](#instalação-no-termux).
-
-![erro comum 1](./assets/images/erro-comum-1.jpg)
-
 ### 🔄 Remoção dos arquivos de sessão e conectar novamente
 
 Caso dê algum erro na conexão, digite o seguinte comando:
@@ -525,12 +367,6 @@ bash reset-qr-auth.sh
 ```
 
 Em seguida, conecte o número novamente no WhatsApp em "dispositivos conectados".
-
-### 🔐 Permission denied (permissão negada) ao acessar `cd /sdcard`
-
-![erro comum 2](./assets/images/erro-comum-2.png)
-
-Abra o termux, digite `termux-setup-storage` e depois, aceite as permissões
 
 ## Finalização
 Esse código pertence de primeira mão ao repo: https://github.com/guiireal/takeshi-bot 
