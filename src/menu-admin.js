@@ -40,6 +40,10 @@ export function menuMessage(groupJid) {
 
 ╭══─「 Funções do Bot 」─══
 ┃
+┠ ${prefix}gerenciar
+┠ O comando acima abre o painel de administração
+┠ do Bot com mais funções disponíveis.
+┃
 ┠ ${prefix}mute
 ┠ ${prefix}desmutar
 ┠ ${prefix}warn
