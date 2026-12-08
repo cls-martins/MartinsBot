@@ -192,10 +192,12 @@ export async function handleAdminPanel(ctx) {
 
   const prefix = db.getPrefix(group);
   const raw = fullArgs.trim();
-  const plain = /^texto(?:\s|$)/i.test(raw);
-  const input = plain ? raw.replace(/^texto(?:\s+|$)/i, '') : raw;
+  // Modo texto removido: se alguém digitar "!gerenciar texto", o
+  // "texto" é só ignorado e abre o painel normal, com botões. O
+  // comando continua funcionando, não é desativado.
+  const input = raw.replace(/^texto(?:\s+|$)/i, '').trim();
   const [action, target, value] = (input || 'inicio').split(/\s+/);
-  const cmd = route => `${prefix}gerenciar${plain ? ' texto' : ''} ${route}`;
+  const cmd = route => `${prefix}gerenciar ${route}`;
   const home = option('Voltar ao painel', 'inicio');
 
   // Toda tela devolve confirmação de como foi enviada. Se os botões
@@ -204,12 +206,12 @@ export async function handleAdminPanel(ctx) {
   async function screen(title, body, rows, withBanner = false, mentions = []) {
     const allMentions = [...new Set([...(mentions || []), ...adminJids])];
     const fallback = `*${title}*\n\n${body}\n\n` + rows.map(r => `• ${r.title}: ${cmd(r.route)}`).join('\n');
-    if (plain || !rows.length) {
+    if (!rows.length) {
       await sendReply(fallback, allMentions);
       return { ok: true, via: 'texto' };
     }
     const payload = {
-      text: `*${title}*\n\n${body}\n\nSe os botões não aparecerem: ${prefix}gerenciar texto`,
+      text: `*${title}*\n\n${body}\n\nSe os botões não aparecerem, atualize o WhatsApp.`,
       footer: 'MartinsBot | Administração',
       mentions: allMentions,
     };
@@ -245,14 +247,11 @@ export async function handleAdminPanel(ctx) {
     // Mensagem normal em texto depois do painel, visível para todo
     // mundo: explica que os comandos feitos no painel não aparecem
     // como mensagem normal para os outros membros, e que o aviso
-    // de atualizar o WhatsApp pode ser ignorado. Só manda quando o
-    // painel foi com botões, porque no modo texto já está tudo visível.
-    if (!plain) {
-      try {
-        await sendReply('Aviso: os comandos feitos neste painel não são visíveis para os outros membros como mensagem normal. Se você viu a mensagem pedindo para atualizar o WhatsApp, pode ignorar, foi só alguém usando o painel de admin. Para usar o painel em texto, digite: ' + prefix + 'gerenciar texto', adminJids);
-      } catch (e) {
-        console.warn('[PAINEL] Não consegui enviar o aviso depois do painel:', e.message);
-      }
+    // de atualizar o WhatsApp pode ser ignorado.
+    try {
+      await sendReply('Aviso: os comandos feitos neste painel não são visíveis para os outros membros como mensagem normal. Se você viu a mensagem pedindo para atualizar o WhatsApp, pode ignorar, foi só alguém usando o painel de admin.', adminJids);
+    } catch (e) {
+      console.warn('[PAINEL] Não consegui enviar o aviso depois do painel:', e.message);
     }
     return result;
   }
