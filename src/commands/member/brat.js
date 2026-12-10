@@ -14,7 +14,7 @@ export default {
   usage: `${PREFIX}brat <texto> [fig]`,
   handle: async ({
     args,
-    quotedMsg,
+    replyText,
     socket,
     remoteJid,
     webMessage,
@@ -34,8 +34,18 @@ export default {
       palavras.pop();
     }
 
+    // O texto da mensagem respondida já vem pronto em `replyText`
+    // (o bot extrai da mensagem citada). O fallback lê direto da
+    // mensagem citada, cobrindo também legenda de vídeo.
+    const citada =
+      webMessage?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
     const textoCitado =
-      quotedMsg?.conversation || quotedMsg?.extendedTextMessage?.text || "";
+      replyText ||
+      citada?.conversation ||
+      citada?.extendedTextMessage?.text ||
+      citada?.imageMessage?.caption ||
+      citada?.videoMessage?.caption ||
+      "";
     const texto = (palavras.join(" ").trim() || textoCitado).toLowerCase();
 
     if (!texto) {
