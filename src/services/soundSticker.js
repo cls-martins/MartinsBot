@@ -310,6 +310,108 @@ async function sendSoundSticker(socket, chatJid, webpPath, oggPath, seconds, quo
   }
 }
 
+// O patch do Baileys (scripts/patch-baileys.mjs) decodifica o campo protobuf 26
+// da StickerMessage como `audioMessage`. É daí que sai o áudio da figurinha
+// citada no rename; sem esse campo, a figurinha é normal (sem som).
+function toBytes(value) {
+  if (!value) return undefined;
+  if (value instanceof Uint8Array) return value;
+  if (Array.isArray(value)) return Uint8Array.from(value);
+  if (Array.isArray(value.data)) return Uint8Array.from(value.data);
+  if (typeof value === "string") {
+    return Uint8Array.from(Buffer.from(value, "base64"));
+  }
+  return undefined;
+}
+
+export function getStickerAudio(stickerMessage) {
+  const audio = stickerMessage?.audioMessage || stickerMessage?.audio || null;
+
+  if (!audio || typeof audio !== "object") return null;
+  if (!audio.url && !audio.directPath && !audio.mediaKey) return null;
+
+  return {
+    ...audio,
+    mimetype: audio.mimetype || AUDIO_MIMETYPE,
+    seconds: audio.seconds ? Number(audio.seconds) : undefined,
+    mediaKey: toBytes(audio.mediaKey),
+    fileSha256: toBytes(audio.fileSha256),
+    fileEncSha256: toBytes(audio.fileEncSha256),
+    waveform: toBytes(audio.waveform),
+  };
+}
+
+// Reenvia a figurinha já renomeada reaproveitando o áudio original citado:
+// só a imagem (com os novos metadados) é enviada de novo, o AudioMessage
+// original volta no campo 26 pelo mesmo mecanismo do sendSoundSticker.
+export async function sendRenamedSoundSticker(
+  socket,
+  chatJid,
+  webpPath,
+  originalSticker,
+  audio,
+  quoted
+) {
+  const normalizedAudio = getStickerAudio({ audioMessage: audio });
+
+  if (!normalizedAudio) {
+    throw new Error("A figurinha citada não possui áudio aproveitável.");
+  }
+
+  installStickerAudioPatch(proto);
+
+  const uploadedSticker = await prepareWAMessageMedia(
+    {
+      sticker: fs.readFileSync(webpPath),
+      isAnimated: true,
+    },
+    { upload: socket.waUploadToServer }
+  );
+
+  const audioBytes = proto.Message.AudioMessage.encode(
+    proto.Message.AudioMessage.create({
+      url: normalizedAudio.url,
+      mimetype: normalizedAudio.mimetype,
+      fileSha256: normalizedAudio.fileSha256,
+      fileLength: normalizedAudio.fileLength,
+      seconds: normalizedAudio.seconds,
+      ptt: normalizedAudio.ptt ?? false,
+      mediaKey: normalizedAudio.mediaKey,
+      fileEncSha256: normalizedAudio.fileEncSha256,
+      directPath: normalizedAudio.directPath,
+      mediaKeyTimestamp:
+        normalizedAudio.mediaKeyTimestamp || Math.floor(Date.now() / 1000),
+      waveform: normalizedAudio.waveform,
+    })
+  ).finish();
+
+  const sticker = uploadedSticker.stickerMessage;
+  sticker.mimetype = sticker.mimetype || "image/webp";
+  sticker.isAnimated = true;
+  sticker.width = originalSticker?.width || 350;
+  sticker.height = originalSticker?.height || 350;
+  sticker.stickerSentTs = String(Date.now());
+
+  attachStickerAudio(sticker.fileSha256, audioBytes);
+
+  try {
+    const message = generateWAMessageFromContent(
+      chatJid,
+      { stickerMessage: sticker },
+      {
+        quoted,
+        userJid: ownJidFor(socket, chatJid),
+      }
+    );
+
+    await socket.relayMessage(chatJid, message.message, {
+      messageId: message.key.id,
+    });
+  } finally {
+    detachStickerAudio(sticker.fileSha256);
+  }
+}
+
 export async function createSoundSticker(paramsHandler) {
   const { socket, webMessage, downloadVideo } = paramsHandler;
 

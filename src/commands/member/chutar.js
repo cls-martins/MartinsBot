@@ -5,9 +5,9 @@ O bot enviará uma mensagem de que o usuário mencionado ou o usuário que respo
 */
 
 import path from "node:path";
-import { ASSETS_DIR, PREFIX } from "../../../config.js";
-import { InvalidParameterError } from "../../../errors/index.js";
-import { onlyNumbers } from "../../../utils/index.js";
+import { ASSETS_DIR, PREFIX } from "../../config.js";
+import { InvalidParameterError } from "../../errors/index.js";
+import { onlyNumbers } from "../../utils/index.js";
 
 export default {
   name: "chutar",
