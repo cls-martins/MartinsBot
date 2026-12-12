@@ -229,11 +229,9 @@ export async function handleAdminPanel(ctx) {
       // botões fica incompatível para os outros membros do grupo.
       viewOnce: true,
     };
-    if (rows.length <= 3) {
-      payload.interactiveButtons = rows.map(r => ({name:'quick_reply', buttonParamsJson:JSON.stringify({display_text:r.title,id:cmd(r.route)})}));
-    } else {
-      payload.interactiveButtons = [{name:'single_select',buttonParamsJson:JSON.stringify({title:'Selecionar opção',sections:[{title:'Opções',rows:rows.map(r=>({title:r.title,description:r.description,id:cmd(r.route)}))}]})}];
-    }
+    // Sempre quick_reply: a lista single_select fica incompatível para
+    // os outros membros no grupo; botão quick_reply (igual tubes) não.
+    payload.interactiveButtons = rows.map(r => ({name:'quick_reply', buttonParamsJson:JSON.stringify({display_text:r.title,id:cmd(r.route)})}));
     if (withBanner && fs.existsSync(banner)) {
       payload.image = fs.readFileSync(banner);
       payload.caption = payload.text;

@@ -21,13 +21,6 @@ export default {
       footer: "MartinsBot • Games",
       interactiveButtons: [
         {
-          name: "quick_reply",
-          buttonParamsJson: {
-            display_text: "🧪",
-            id: "🧪",
-          },
-        },
-        {
           name: "open_webview",
           buttonParamsJson: {
             title: "Jogar no WhatsApp",
