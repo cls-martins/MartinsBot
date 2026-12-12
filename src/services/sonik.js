@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ASSETS_DIR } from "../config.js";
 import { downloadAudioStickerAudio } from "../utils/audioSticker.js";
-import { errorLog } from "../utils/logger.js";
+import { errorLog, infoLog } from "../utils/logger.js";
 
 export const GEMIDAO_LABEL = "gemidao";
 
@@ -102,10 +102,15 @@ export async function isGemidao(audio) {
       await downloadAudioStickerAudio(audio),
     );
 
+    const match = data.top_match;
+    infoLog(
+      `[ANTI-GEMIDAO] label=${match?.label ?? "nenhum"} similaridade=${match?.similarity?.toFixed?.(3) ?? match?.similarity ?? "?"} cobertura=${match?.coverage ?? "?"}`,
+    );
+
     return (
-      data.top_match?.label === GEMIDAO_LABEL &&
-      data.top_match.similarity >= GEMIDAO_MIN_SIMILARITY &&
-      (data.top_match.coverage ?? 1) >= GEMIDAO_MIN_COVERAGE
+      match?.label === GEMIDAO_LABEL &&
+      match.similarity >= GEMIDAO_MIN_SIMILARITY &&
+      (match.coverage ?? 1) >= GEMIDAO_MIN_COVERAGE
     );
   } catch (error) {
     errorLog(`Erro ao verificar gemidão: ${error.message}`);
