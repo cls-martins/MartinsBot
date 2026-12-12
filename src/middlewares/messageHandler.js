@@ -9,7 +9,10 @@ import {
   applyAntiPaymentRestriction,
   handleQuotedPaymentRestriction,
 } from "../utils/antiPaymentAction.js";
-import { getAudioStickerAudio } from "../utils/audioSticker.js";
+import {
+  getAudioStickerAudio,
+  getQuotedAudioSticker,
+} from "../utils/audioSticker.js";
 import {
   readGroupRestrictions,
   readRestrictedMessageTypes,
@@ -114,9 +117,14 @@ export async function messageHandler(socket, webMessage) {
 
     // Figurinha com áudio chega sem stickerMessage (só o campo 134 desconhecido),
     // então o hasDirectMedia abaixo não a enxerga: checa antes, pelo áudio.
-    const stickerAudio = getAudioStickerAudio(
-      extractMessageContent(webMessage.message) || webMessage.message,
-    );
+    const conteudo = extractMessageContent(webMessage.message) || webMessage.message;
+    // Respondendo uma mensagem, o WhatsApp não copia o campo de áudio da
+    // figurinha: busca o áudio guardado quando ela chegou (cache por id).
+    const stickerAudio =
+      getAudioStickerAudio(conteudo) ??
+      (conteudo?.stickerMessage || conteudo?.audioStickerMessage
+        ? getQuotedAudioSticker(webMessage, remoteJid)
+        : undefined);
 
     // anti-sticker-audio apaga toda figurinha com áudio; o anti-gemidão só a
     // que bater com um gemidão cadastrado (por isso só checa se o outro estiver off).
