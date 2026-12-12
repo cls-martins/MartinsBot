@@ -79,10 +79,10 @@ export async function gerarBratArquivo(texto, { fundo = "#8ACE00", riscado = fal
   ctx.fillStyle = fundo;
   ctx.fillRect(0, 0, tamanho, tamanho);
 
-  const margem = 100;
+  const margem = 70;
   const larguraMax = tamanho - margem * 2;
 
-  let fonte = 130;
+  let fonte = 170;
   let linhas = [];
 
   while (fonte >= 34) {

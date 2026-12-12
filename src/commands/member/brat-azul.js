@@ -49,7 +49,9 @@ export default {
     const texto = (palavras.join(" ").trim() || textoCitado).toLowerCase();
 
     if (!texto) {
-      return await sendErrorReply(`❌ Manda o texto! Ex: \`${PREFIX}brat-azul martins bot\``);
+      return await sendErrorReply(
+        `Responda a uma mensagem ou escreva na frente do comando\n\nExemplo: ${PREFIX}brat-azul martins bot`
+      );
     }
 
     let arquivo = null;
@@ -67,7 +69,7 @@ export default {
       } else {
         await socket.sendMessage(
           remoteJid,
-          { image: fs.readFileSync(arquivo) },
+          { image: fs.readFileSync(arquivo), caption: `Quer transformar em figurinha? Responda com "${PREFIX}sticker"` },
           { quoted: webMessage }
         );
       }
