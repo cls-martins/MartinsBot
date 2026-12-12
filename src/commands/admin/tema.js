@@ -13,8 +13,8 @@ export default {
   name: "tema",
   description:
     "Muda o tema do chat do grupo, com imagem de fundo opcional.",
-  commands: ["tema", "temachat", "chattheme"],
-  usage: `${PREFIX}tema Royal-Blue (ou envie/responda uma imagem)
+  commands: ["tema", "temachat", "chattheme", "tema-fundo", "temafundo"],
+  usage: `${PREFIX}tema Royal-Blue, ou ${PREFIX}tema-fundo / ${PREFIX}tema fundo respondendo uma foto ou na legenda dela
 
 Temas: ${CHAT_THEMES.join(", ")}.
 Quase todos também têm a versão @Tonal (ex.: Pink@Tonal).`,
@@ -36,7 +36,9 @@ Quase todos também têm a versão @Tonal (ex.: Pink@Tonal).`,
       throw new WarningError("Esse comando só pode ser usado em grupos.");
     }
 
-    const input = fullArgs.trim();
+    // !tema fundo / !tema-fundo respondendo ou na legenda da foto:
+    // só a imagem de fundo, sem trocar o tema.
+    const input = fullArgs.trim().replace(/^fundo\b/i, "").trim();
 
     if (!input && !isImage) {
       throw new InvalidParameterError(
