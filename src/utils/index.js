@@ -1,7 +1,6 @@
 /**
  * Funções diversas.
  *
- * @author Dev Gui
  */
 import axios from "axios";
 import { execFile } from "node:child_process";

@@ -11,7 +11,6 @@
  * O que você pode extrair do handle está definido em src/@types/index.d.ts
  * Cuidado, respeite letras maiúsculas e minúsculas!
  *
- * @author Dev Gui
  */
 import { PREFIX } from "../../config.js";
 

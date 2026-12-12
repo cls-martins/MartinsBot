@@ -4,7 +4,6 @@
  * que serão escutados pelo
  * socket da Baileys.
  *
- * @author Dev Gui
  */
 import {
   isJidBroadcast,

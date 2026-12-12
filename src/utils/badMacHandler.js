@@ -5,7 +5,6 @@
  * Este módulo fornece funções para detectar, contar
  * e lidar graciosamente com esses erros.
  *
- * @author Dev Gui
  */
 import { errorLog, warningLog } from "./logger.js";
 

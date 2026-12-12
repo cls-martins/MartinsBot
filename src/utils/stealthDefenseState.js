@@ -14,7 +14,6 @@
  * Tudo é volátil de propósito: reiniciar o bot zera a contagem, e o modo de
  * falha é ficar mais conservador (não pune), nunca menos seguro.
  *
- * @author Dev Gui
  */
 
 const MESSAGE_DEDUP_TTL_MS = 60 * 1000;

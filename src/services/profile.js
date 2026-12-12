@@ -2,7 +2,6 @@
  * Funções reaproveitáveis
  * de perfil/foto do WhatsApp.
  *
- * @author Dev Gui
  */
 import fs from "node:fs";
 import path from "node:path";

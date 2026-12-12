@@ -15,7 +15,6 @@
  * `antiStealthAction.js`, e é deliberadamente conservadora: uma falha isolada é
  * ruído de sessão dessincronizada, não ataque.
  *
- * @author Dev Gui
  */
 
 export const STEALTH_FAILURE_REASON = "message.decrypt_failed.skmsg";

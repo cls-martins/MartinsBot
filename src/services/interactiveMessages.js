@@ -5,7 +5,6 @@
  * dependia de um patch binário na Baileys; agora é só construção de objeto,
  * enviada como Proto.IMessage cru pela zapo-js.
  *
- * @author Dev Gui
  */
 import { fileTypeFromBuffer } from "file-type";
 import { generateWAMessageContent, proto } from "baileys";

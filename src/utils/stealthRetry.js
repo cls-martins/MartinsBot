@@ -11,7 +11,6 @@
  * anti-product, ...) trata o conteúdo. Se não aparecer, aí sim ela é tratada
  * como invisível.
  *
- * @author Dev Gui
  */
 
 export const STEALTH_RETRY_GRACE_MS = 5 * 1000;

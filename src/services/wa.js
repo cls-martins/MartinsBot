@@ -5,7 +5,6 @@
  * botão/lista/carrossel, figurinha com áudio e o tipo da Rich Response,
  * que a Baileys não monta a partir do DSL antigo.
  *
- * @author Dev Gui
  */
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";

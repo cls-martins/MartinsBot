@@ -1,8 +1,8 @@
 # MartinsBot
 
-![MartinsBot - Flk takeshi-bot](./assets/images/takeshi-bot.png)
+![MartinsBot](./assets/images/takeshi-bot.png)
 
-[![Version](https://img.shields.io/badge/Vers%C3%A3o-9.1.0-blue)](https://github.com/cls-martins/martinsbot)
+[![Version](https://img.shields.io/badge/Vers%C3%A3o-8.11.0-blue)](https://github.com/cls-martins/MartinsBot)
  > Base para bots de WhatsApp multifuncional com diversos comandos prontos.
 
 [![Node.js](https://img.shields.io/badge/Node.js-26-green?logo=node.js)](https://nodejs.org/en)
@@ -31,7 +31,7 @@
 # Importante!
 ## Leia o conteúdo abaixo antes de qualquer coisa.
 
-O código deste repositório está alterado para ser usado como MartinsBot. Utilize o https://github.com/guiireal/takeshi-bot como repositório de instalação de teste e repositório de auxílio, para depois aplicar a instalação através deste. 
+O código deste repositório está alterado para ser usado como MartinsBot. Utilize o https://github.com/cls-martins/MartinsBot como repositório de instalação de teste e repositório de auxílio, para depois aplicar a instalação através deste. 
 ### LEIA O TUTORIAL COMPLETO! ESTÁ COM O CONTEÚDO DIFERENTE DO TAKESHI-BOT
 
 ## Sobre este projeto
@@ -342,7 +342,7 @@ export async function customMiddleware({ type, commonFunctions }) {
 
 Configure o src/config.js para você ser o dono do bot. O tutorial está dentro do arquivo e aqui no Readme também. Depois disso crie um grupo e execute `!update` para atualizar o bot
 
-Caso dê erro, peça ao gemini, gpt ou Claude.. qualquer IA para ajudar. Algumas coisas são do github.com/guiireal/takeshi-bot e foram desenvolvidas com a ajuda do Claude.
+Caso dê erro, peça ao gemini, gpt ou Claude.. qualquer IA para ajudar.
 
 ## Erros comuns
 
@@ -373,7 +373,7 @@ bash reset-qr-auth.sh
 Em seguida, conecte o número novamente no WhatsApp em "dispositivos conectados".
 
 ## Finalização
-Esse código pertence de primeira mão ao repo: https://github.com/guiireal/takeshi-bot 
+Esse código pertence de primeira mão ao repo: https://github.com/cls-martins/MartinsBot 
 
 O MartinsBot é o Bot principal de um grupo de shitposting! 
 https://newgen-shitpost.vercel.app 

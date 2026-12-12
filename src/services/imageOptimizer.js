@@ -4,7 +4,6 @@
  * sharp e @zapo-js/media-utils foram removidos (nativos/libvips).
  * A API antiga é mantida como no-op; mimetype usa file-type.
  *
- * @author Dev Gui
  */
 import { fileTypeFromBuffer } from "file-type";
 

@@ -5,7 +5,6 @@
  * mas o WhatsApp não copia esse campo para a citação. Por isso guardamos o
  * áudio pelo id quando a figurinha chega (ou quando o próprio bot envia).
  *
- * @author Dev Gui
  */
 import { buffer } from "node:stream/consumers";
 import { downloadContentFromMessage, extractMessageContent } from "baileys";

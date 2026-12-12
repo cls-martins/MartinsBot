@@ -56,7 +56,7 @@ export default {
           name: "cta_url",
           buttonParamsJson: {
             display_text: "Abrir site",
-            url: "https://github.com/guiireal",
+            url: "https://github.com/cls-martins",
           },
         },
         {
@@ -70,7 +70,7 @@ export default {
           name: "cta_copy",
           buttonParamsJson: {
             display_text: "Copiar código",
-            copy_code: "TAKESHI2026",
+            copy_code: "MARTINS2026",
           },
         },
       ],
@@ -108,7 +108,7 @@ await sendButtons({
       name: 'cta_url',
       buttonParamsJson: {
         display_text: 'Abrir site',
-        url: 'https://github.com/guiireal'
+        url: 'https://github.com/cls-martins'
       }
     }
   ],

@@ -14,7 +14,6 @@
  * Abaixo do limite, nada acontece além do log. É o mesmo princípio do
  * anti-payment: quando em dúvida, não pune.
  *
- * @author Dev Gui
  */
 import { BOT_LID, OWNER_LID } from "../config.js";
 import { clearChat } from "../messages.js";

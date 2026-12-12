@@ -1,7 +1,6 @@
 /**
  * Serviços de processamento de imagens usando ffmpeg.
  *
- * @author MRX
  */
 import { execFile } from "node:child_process";
 import fs from "node:fs";

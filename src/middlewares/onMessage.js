@@ -6,7 +6,6 @@
  * o zapo emite isso como um evento "group" próprio, tratado
  * diretamente em loader.js.
  *
- * @author Dev Gui
  */
 import { BOT_LID, DEVELOPER_MODE, OWNER_LID } from "../config.js";
 import { badMacHandler } from "../utils/badMacHandler.js";

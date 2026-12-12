@@ -1,10 +1,7 @@
 /**
  * Tema do chat de grupo (protocolMessage CHAT_THEME_SETTING).
  *
- * Base da implementação: Alves io (Dev), feita para a Baileys.
- * Adaptado para a zapo-js por Dev Gui.
  *
- * @author Dev Gui
  */
 import crypto from "node:crypto";
 import { proto } from "baileys";

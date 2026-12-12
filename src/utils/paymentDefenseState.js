@@ -16,7 +16,6 @@
  * Tudo é volátil de propósito, como o messageEnvelopeRegistry: o modo de falha
  * ao reiniciar é ficar mais conservador, nunca menos seguro.
  *
- * @author Dev Gui
  */
 import { clearChat } from "../messages.js";
 import { deletePaymentMessageWithFallback } from "./deletePaymentMessage.js";

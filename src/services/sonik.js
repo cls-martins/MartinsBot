@@ -6,7 +6,6 @@
  * na pasta bin/ do bot (ver README, seção Anti-gemidão).
  * Versão verificada contra o código-fonte: v0.3.3, build "managed" (o `sonik update` não acessa a rede).
  *
- * @author Dev Gui
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
