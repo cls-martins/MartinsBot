@@ -225,9 +225,9 @@ export async function handleAdminPanel(ctx) {
       text: `*${title}*\n\n${body}\n\nFuncionalidades de adm`,
       footer: 'MartinsBot | Administração',
       mentions: allMentions,
-      // Sem viewOnce: com ele os botões ficam invisíveis/incompatíveis
-      // para os outros membros do grupo.
-      viewOnce: false,
+      // Com viewOnce, igual ao tubes antigo: sem ele a mensagem de
+      // botões fica incompatível para os outros membros do grupo.
+      viewOnce: true,
     };
     if (rows.length <= 3) {
       payload.interactiveButtons = rows.map(r => ({name:'quick_reply', buttonParamsJson:JSON.stringify({display_text:r.title,id:cmd(r.route)})}));

@@ -110,11 +110,11 @@ function buildNativeFlowButtonsMessage(content) {
 
   return {
     payload: { interactiveMessage },
-    viewOnce: !!content.viewOnce,
+    viewOnce: content.viewOnce ?? true,
   };
 }
 
-function buildInteractiveButtonsMessage(content) {
+async function buildInteractiveButtonsMessage(client, content) {
   const interactiveMessage = {
     nativeFlowMessage: {
       buttons: content.interactiveButtons.map(normalizeNativeFlowButton),
@@ -124,6 +124,14 @@ function buildInteractiveButtonsMessage(content) {
   if (content.text || content.caption) {
     interactiveMessage.body = { text: content.text || content.caption };
     interactiveMessage.header = { hasMediaAttachment: false };
+  }
+
+  // Foto no cabeçalho (banner do painel): sem isso a imagem era descartada
+  // e o painel chegava sem foto.
+  if (content.image) {
+    interactiveMessage.header = await buildCardHeader(client, {
+      image: content.image,
+    });
   }
 
   if (content.footer) {
@@ -137,7 +145,7 @@ function buildInteractiveButtonsMessage(content) {
 
   return {
     payload: { interactiveMessage },
-    viewOnce: !!content.viewOnce,
+    viewOnce: content.viewOnce ?? true,
   };
 }
 
@@ -203,7 +211,7 @@ function buildNativeFlowListMessage(content) {
 
   return {
     payload: { interactiveMessage },
-    viewOnce: !!content.viewOnce,
+    viewOnce: content.viewOnce ?? true,
   };
 }
 
@@ -331,7 +339,7 @@ export async function buildInteractiveContent(client, content) {
   }
 
   if (content.interactiveButtons) {
-    const { payload, viewOnce } = buildInteractiveButtonsMessage(content);
+    const { payload, viewOnce } = await buildInteractiveButtonsMessage(client, content);
     return wrapViewOnce(payload, viewOnce);
   }
 
