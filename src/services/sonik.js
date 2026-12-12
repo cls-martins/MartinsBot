@@ -104,7 +104,7 @@ export async function isGemidao(audio) {
 
     const match = data.top_match;
     infoLog(
-      `[ANTI-GEMIDAO] label=${match?.label ?? "nenhum"} similaridade=${match?.similarity?.toFixed?.(3) ?? match?.similarity ?? "?"} cobertura=${match?.coverage ?? "?"}`,
+      `[ANTI-GEMIDAO] label=${match?.label ?? "nenhum"} similaridade=${match?.similarity?.toFixed?.(3) ?? match?.similarity ?? "?"} cobertura=${match?.coverage ?? "?"} segundos=${audio.seconds ?? "?"} bytes=${audio.fileLength ?? "?"}`,
     );
 
     // Calibrado com figurinha real: gemidão deu similaridade 0.645 com
