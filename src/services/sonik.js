@@ -7,10 +7,11 @@
  * Versão verificada contra o código-fonte: v0.3.3, build "managed" (o `sonik update` não acessa a rede).
  *
  */
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
-import { ASSETS_DIR } from "../config.js";
+import { ASSETS_DIR, TEMP_DIR } from "../config.js";
 import { downloadAudioStickerAudio } from "../utils/audioSticker.js";
 import { errorLog, infoLog } from "../utils/logger.js";
 
@@ -90,6 +91,39 @@ export function runSonik(args, input) {
   });
 }
 
+
+const execFileAsync = promisify(execFile);
+
+/**
+ * Áudio curto demais pra impressão digital (ERR_FINGERPRINT_TOO_SHORT):
+ * repete o áudio em loop com ffmpeg até ficar analisável.
+ */
+async function loopAudio(buffer, vezes = 4) {
+  fs.mkdirSync(TEMP_DIR, { recursive: true });
+  const entrada = path.join(TEMP_DIR, `gemidao-${Date.now()}-in.ogg`);
+  const saida = path.join(TEMP_DIR, `gemidao-${Date.now()}-out.ogg`);
+  try {
+    await fs.promises.writeFile(entrada, buffer);
+    await execFileAsync("ffmpeg", [
+      "-y", "-stream_loop", String(vezes - 1), "-i", entrada,
+      "-c:a", "libopus", saida,
+    ]);
+    return await fs.promises.readFile(saida);
+  } finally {
+    await Promise.all([
+      fs.promises.rm(entrada, { force: true }).catch(() => {}),
+      fs.promises.rm(saida, { force: true }).catch(() => {}),
+    ]);
+  }
+}
+
+async function audioAnalisavel(audio) {
+  const buffer = await audioAnalisavel(audio);
+  return Number(audio.seconds) > 0 && Number(audio.seconds) < 3
+    ? loopAudio(buffer)
+    : buffer;
+}
+
 /** Na dúvida (sem cadastro, sonik ausente, erro), não é gemidão: nunca apaga à toa. */
 export async function isGemidao(audio) {
   if (!fs.existsSync(GEMIDAO_STORE)) {
@@ -99,7 +133,7 @@ export async function isGemidao(audio) {
   try {
     const { data } = await runSonik(
       ["analyze", "--store", GEMIDAO_STORE, "--top-k", "1", "-"],
-      await downloadAudioStickerAudio(audio),
+      await audioAnalisavel(audio),
     );
 
     const match = data.top_match;
@@ -123,7 +157,7 @@ export async function isGemidao(audio) {
 
 /** Cadastra o áudio de uma figurinha como gemidão conhecido. */
 export async function registerGemidao(audio) {
-  const buffer = await downloadAudioStickerAudio(audio);
+  const buffer = await audioAnalisavel(audio);
   return runSonik(
     ["register", "--store", GEMIDAO_STORE, "--label", GEMIDAO_LABEL, "-"],
     buffer,
