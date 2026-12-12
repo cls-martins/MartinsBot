@@ -129,7 +129,26 @@ yt-dlp --version
 
 > O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade --id yt-dlp.yt-dlp -e`. Música/vídeo com restrição de termo (palavras inapropriadas) o bot não envia.
 
-> Base atualizada pra 9.1 (Baileys 7.2, Node 26): a sessão migra sozinha dos arquivos antigos pra SQLite (`assets/auth/baileys/state.sqlite`) no primeiro `npm start`. Comandos novos locais, sem API: `!afk`, `!agendar`, `!block-wpp`, `!warn-reactivate`, `!tomp3`, efeitos de imagem (`!blur`, `!contraste`, `!espelhar`, `!gray`, `!pixel`) e as proteções `anti-sticker-audio`/`anti-gemidao` no painel. O anti-gemidão precisa do `sonik` e do `fpcalc` instalados no PC (ou na pasta `bin/` do bot); sem eles, ele só não apaga nada.
+> Base atualizada pra 9.1 (Baileys 7.2, Node 26): a sessão migra sozinha dos arquivos antigos pra SQLite (`assets/auth/baileys/state.sqlite`) no primeiro `npm start`. Comandos novos locais, sem API: `!tomp3`, efeitos de imagem (`!blur`, `!contraste`, `!espelhar`, `!gray`, `!pixel`, `!girar`, `!inverter`, `!sepia`, `!colorido`) e as proteções `anti-sticker-audio`/`anti-gemidao` no painel.
+
+**Anti-gemidão (opcional):** ele precisa do `sonik` e do `fpcalc` instalados no PC; sem eles, o anti-gemidão liga no painel mas não apaga nada. No Windows, instala pelo Scoop. Se ainda não tem o Scoop:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+```
+
+Fecha e abre o PowerShell de novo, volta pra pasta do bot e instala:
+
+```powershell
+scoop bucket add sonik https://github.com/Irithell/scoop-sonik
+scoop install sonik/sonik
+scoop install chromaprint
+where.exe sonik
+where.exe fpcalc
+```
+
+Se os dois `where.exe` mostrarem caminho, reinicia o bot. Alternativa sem Scoop: baixar o `sonik.exe` e o `fpcalc.exe` e colocar os dois numa pasta `bin/` dentro da pasta do bot.
 9 - Execute o bot.
 
 ```sh
