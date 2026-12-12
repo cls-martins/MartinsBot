@@ -49,15 +49,25 @@ export async function messageHandler(socket, webMessage) {
         ? getQuotedAudioSticker(webMessage, remoteJid)
         : undefined);
 
+    const ehGemidao =
+      !!audioInicial &&
+      !!antiGroups[remoteJid]?.["anti-gemidao"] &&
+      (await isGemidao(audioInicial));
+
     if (
       audioInicial &&
-      (antiGroups[remoteJid]?.["anti-sticker-audio"] ||
-        (antiGroups[remoteJid]?.["anti-gemidao"] &&
-          (await isGemidao(audioInicial))))
+      (antiGroups[remoteJid]?.["anti-sticker-audio"] || ehGemidao)
     ) {
       await socket.sendMessage(remoteJid, {
         delete: { remoteJid, fromMe, id: messageId, participant: userLid },
       });
+
+      if (ehGemidao) {
+        await socket.sendMessage(remoteJid, {
+          text: "gemidão apagado com sucesso",
+        });
+      }
+
       return;
     }
 
