@@ -2,7 +2,7 @@
 Comando para tirar a advertencia do membro do grupo
 */
 
-import { BOT_LID, OWNER_LID } from "../../config.js";
+import { BOT_LID, OWNER_LID, PREFIX } from "../../config.js";
 import { DangerError, InvalidParameterError } from "../../errors/index.js";
 import { onlyNumbers } from "../../utils/index.js";
 import { errorLog } from "../../utils/logger.js";
@@ -17,6 +17,7 @@ export default {
   name: "unwarn",
   description: "Remove ou lista advertências válidas.",
   commands: ["unwarn", "perdoaradvertência", "perdoaradvt", "removeradvertencia", "advtremove"],
+  usage: `${PREFIX}unwarn @usuario [list|número] ou responda a mensagem com ${PREFIX}unwarn [list|número]`,
   handle: async ({
     args,
     isReply,
@@ -54,7 +55,8 @@ export default {
         );
       }
 
-      if (args.length && !args[0].includes("@")) {
+      const primeiroEhMencao = args.length > 0 && args[0].includes("@");
+      if (!isReply && args.length && !primeiroEhMencao) {
         throw new InvalidParameterError('Use "@" ao mencionar um usuário.');
       }
 
@@ -70,7 +72,7 @@ export default {
         );
       }
 
-      const action = args[1]?.toLowerCase();
+      const action = (primeiroEhMencao ? args[1] : args[0])?.toLowerCase();
       const allWarns = getAllWarns(remoteJid, targetLid);
       const validWarns = allWarns.filter((w) => w.valid);
 
