@@ -54,6 +54,8 @@ export function getQuotedAudioSticker(webMessage, chatJid) {
   const quoted = contextInfo?.quotedMessage;
 
   return (
+    getAudioStickerAudio(quoted) ??
+    getAudioStickerAudio(quoted?.audioStickerMessage?.message) ??
     getAudioStickerAudio(extractMessageContent(quoted) || quoted) ??
     getViewOnceMessage({ chatJid, id: contextInfo?.stanzaId, type: CACHE_TYPE })
   );
