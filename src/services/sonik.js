@@ -107,10 +107,13 @@ export async function isGemidao(audio) {
       `[ANTI-GEMIDAO] label=${match?.label ?? "nenhum"} similaridade=${match?.similarity?.toFixed?.(3) ?? match?.similarity ?? "?"} cobertura=${match?.coverage ?? "?"}`,
     );
 
+    // Calibrado com figurinha real: gemidão deu similaridade 0.645 com
+    // cobertura 0.9444. Cobertura alta com similaridade média também conta.
     return (
       match?.label === GEMIDAO_LABEL &&
-      match.similarity >= GEMIDAO_MIN_SIMILARITY &&
-      (match.coverage ?? 1) >= GEMIDAO_MIN_COVERAGE
+      ((match.similarity >= GEMIDAO_MIN_SIMILARITY &&
+        (match.coverage ?? 1) >= GEMIDAO_MIN_COVERAGE) ||
+        (match.similarity >= 0.63 && (match.coverage ?? 0) >= 0.9))
     );
   } catch (error) {
     errorLog(`Erro ao verificar gemidão: ${error.message}`);
