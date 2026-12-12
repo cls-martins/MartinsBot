@@ -36,14 +36,32 @@ export async function messageHandler(socket, webMessage) {
       return;
     }
 
-    if (fromMe) {
-      return;
-    }
-
     const userLid =
       webMessage.key?.participant || webMessage.key?.participantAlt;
 
-    if (!userLid) {
+    const antiGroups = readGroupRestrictions();
+
+    const conteudoInicial =
+      extractMessageContent(webMessage.message) || webMessage.message;
+    const audioInicial =
+      getAudioStickerAudio(conteudoInicial) ??
+      (conteudoInicial?.stickerMessage || conteudoInicial?.audioStickerMessage
+        ? getQuotedAudioSticker(webMessage, remoteJid)
+        : undefined);
+
+    if (
+      audioInicial &&
+      (antiGroups[remoteJid]?.["anti-sticker-audio"] ||
+        (antiGroups[remoteJid]?.["anti-gemidao"] &&
+          (await isGemidao(audioInicial))))
+    ) {
+      await socket.sendMessage(remoteJid, {
+        delete: { remoteJid, fromMe, id: messageId, participant: userLid },
+      });
+      return;
+    }
+
+    if (fromMe || !userLid) {
       return;
     }
 
@@ -53,7 +71,6 @@ export async function messageHandler(socket, webMessage) {
       return;
     }
 
-    const antiGroups = readGroupRestrictions();
     const isAntiLinkActive = !!antiGroups[remoteJid]?.["anti-link"];
     const isAntiPaymentActive = !!antiGroups[remoteJid]?.["anti-payment"];
 

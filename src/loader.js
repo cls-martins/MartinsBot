@@ -18,7 +18,10 @@ import { onMessage } from "./middlewares/onMessage.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
 import { getPrefix } from "./utils/database.js";
 import { errorLog, infoLog } from "./utils/logger.js";
-import { rememberAudioSticker } from "./utils/audioSticker.js";
+import {
+  getAudioStickerAudio,
+  rememberAudioSticker,
+} from "./utils/audioSticker.js";
 import { resolveStealthRetry } from "./utils/stealthRetry.js";
 import {
   attachViewOncePending,
@@ -161,7 +164,11 @@ export function load(socket) {
 
       // Mensagem do próprio bot: só processa se for comando (dono usando o
       // mesmo número). Sem isso, ele ignora os comandos dele mesmo.
-      if (event.key?.fromMe && !isOwnCommandMessage(event)) {
+      const isOwnAudioSticker =
+        event.key?.fromMe &&
+        !!getAudioStickerAudio(event.message?.audioStickerMessage?.message || event.message);
+
+      if (event.key?.fromMe && !isOwnCommandMessage(event) && !isOwnAudioSticker) {
         continue;
       }
 
