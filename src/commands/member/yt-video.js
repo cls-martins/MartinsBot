@@ -4,10 +4,25 @@ Comando para fazer o bot enviar video do yt.
 
 import fs from "node:fs";
 import path from "node:path";
-import { exec } from "child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import yts from "yt-search";
 import { TEMP_DIR, PREFIX } from "../../config.js";
 import { getRandomName } from "../../utils/index.js";
+
+
+const execFileAsync = promisify(execFile);
+
+function mensagemDeErro(error) {
+  const detalhe = `${error?.stderr || ""} ${error?.message || ""}`;
+  if (/confirm your age|age-restricted|inappropriate for some users/i.test(detalhe)) {
+    return "❌ Esse vídeo tem restrição de idade no YouTube, o bot não consegue baixar ele sem login.";
+  }
+  if (/private video|video unavailable|not available/i.test(detalhe)) {
+    return "❌ Esse vídeo está privado ou indisponível no YouTube.";
+  }
+  return "❌ Ocorreu um erro ao baixar ou enviar o vídeo.";
+}
 
 export default {
   name: "yt-video",
@@ -64,36 +79,27 @@ export default {
       const finalVideoPath = path.resolve(TEMP_DIR, getRandomName("mp4"));
 
       // 1. Baixa o vídeo com yt-dlp limitando a qualidade para evitar arquivos gigantes (máx 720p)
-      const downloadCmd = `yt-dlp -f "bestvideo[height<=720]+bestaudio/best[height<=720]/best" --merge-output-format mp4 -o "${rawVideoPath}" "${videoUrl}"`;
-
-      await new Promise((resolve, reject) => {
-        exec(downloadCmd, (error, _, stderr) => {
-          if (error) {
-            console.error("Erro no yt-dlp video:", stderr);
-            reject(new Error("Falha ao baixar o vídeo."));
-          } else {
-            resolve();
-          }
-        });
-      });
+      await execFileAsync("yt-dlp", [
+        "--js-runtimes", "node",
+        "--no-playlist",
+        "-f", "bestvideo[height<=720]+bestaudio/best[height<=720]/best",
+        "--merge-output-format", "mp4",
+        "-o", rawVideoPath,
+        videoUrl,
+      ]);
 
       if (!fs.existsSync(rawVideoPath)) {
         return await sendErrorReply("❌ Falha ao processar o arquivo bruto do vídeo.");
       }
 
       // 2. Otimiza, redimensiona e comprime via FFmpeg para garantir compatibilidade e tamanho leve para o WhatsApp
-      const ffmpegCmd = `ffmpeg -y -i "${rawVideoPath}" -c:v libx264 -preset ultrafast -vf "scale=-2:720" -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart "${finalVideoPath}"`;
-
-      await new Promise((resolve, reject) => {
-        exec(ffmpegCmd, (error, _, stderr) => {
-          if (error) {
-            console.error("Erro na conversão FFmpeg video:", stderr);
-            reject(new Error("Falha ao otimizar o vídeo para o WhatsApp."));
-          } else {
-            resolve();
-          }
-        });
-      });
+      await execFileAsync("ffmpeg", [
+        "-y", "-i", rawVideoPath,
+        "-c:v", "libx264", "-preset", "ultrafast",
+        "-vf", "scale=-2:720", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+        finalVideoPath,
+      ]);
 
       // Remove o arquivo bruto pesado
       if (fs.existsSync(rawVideoPath)) {
@@ -128,8 +134,10 @@ export default {
         fs.unlinkSync(finalVideoPath);
       }
     } catch (error) {
-      console.error("Erro no comando yt-video:", error);
-      await sendErrorReply("❌ Ocorreu um erro ao baixar ou enviar o vídeo.");
+      const motivo = (error?.stderr || error?.message || "erro desconhecido")
+        .split("\n").filter(Boolean).pop();
+      console.error(`[yt-video] Não baixou: ${motivo}`);
+      await sendErrorReply(mensagemDeErro(error));
     }
   },
 };
