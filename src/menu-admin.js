@@ -50,10 +50,6 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}unwarn
 ┠ ${prefix}revelar
 ┠ ${prefix}limpar-chat
-┠ ${prefix}block-wpp
-┠ ${prefix}afk
-┠ ${prefix}agendar
-┠ ${prefix}warn-reactivate
 ┃
 ┗═════─「⚜️」─═════`;
 }

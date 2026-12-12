@@ -3,7 +3,7 @@
  *
  * @author MRX
  */
-import { exec } from "child_process";
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import webp from "node-webpmux";
@@ -16,9 +16,12 @@ class Ffmpeg {
     this.tempDir = TEMP_DIR;
   }
 
-  async _executeCommand(command) {
+  // execFile com argumentos separados: no Windows o cmd quebrava o filtro
+  // do pixel (aspas simples) e caminho com espaço. Assim funciona igual
+  // no PowerShell e no Linux.
+  async _executeCommand(args) {
     return new Promise((resolve, reject) => {
-      exec(command, (error, stdout, stderr) => {
+      execFile("ffmpeg", ["-y", ...args], (error, stdout, stderr) => {
         if (error) {
           errorLog(`Command error: ${stderr}`);
           return reject(error);
@@ -56,36 +59,31 @@ class Ffmpeg {
 
   async applyBlur(inputPath, intensity = "7:5") {
     const outputPath = await this._createTempFilePath();
-    const command = `ffmpeg -i ${inputPath} -vf boxblur=${intensity} ${outputPath}`;
-    await this._executeCommand(command);
+    await this._executeCommand(["-i", inputPath, "-vf", `boxblur=${intensity}`, outputPath]);
     return outputPath;
   }
 
   async convertToGrayscale(inputPath) {
     const outputPath = await this._createTempFilePath();
-    const command = `ffmpeg -i ${inputPath} -vf format=gray ${outputPath}`;
-    await this._executeCommand(command);
+    await this._executeCommand(["-i", inputPath, "-vf", "format=gray", outputPath]);
     return outputPath;
   }
 
   async mirrorImage(inputPath) {
     const outputPath = await this._createTempFilePath();
-    const command = `ffmpeg -i ${inputPath} -vf hflip ${outputPath}`;
-    await this._executeCommand(command);
+    await this._executeCommand(["-i", inputPath, "-vf", "hflip", outputPath]);
     return outputPath;
   }
 
   async adjustContrast(inputPath, contrast = 1.2) {
     const outputPath = await this._createTempFilePath();
-    const command = `ffmpeg -i ${inputPath} -vf eq=contrast=${contrast} ${outputPath}`;
-    await this._executeCommand(command);
+    await this._executeCommand(["-i", inputPath, "-vf", `eq=contrast=${contrast}`, outputPath]);
     return outputPath;
   }
 
   async applyPixelation(inputPath) {
     const outputPath = await this._createTempFilePath();
-    const command = `ffmpeg -i ${inputPath} -vf 'scale=iw/6:ih/6, scale=iw*10:ih*10:flags=neighbor' ${outputPath}`;
-    await this._executeCommand(command);
+    await this._executeCommand(["-i", inputPath, "-vf", "scale=iw/6:ih/6,scale=iw*10:ih*10:flags=neighbor", outputPath]);
     return outputPath;
   }
 
@@ -95,8 +93,7 @@ class Ffmpeg {
     const sourcePath = extractedFramePath || inputPath;
 
     try {
-      const command = `ffmpeg -y -i "${sourcePath}" "${outputPath}"`;
-      await this._executeCommand(command);
+      await this._executeCommand(["-i", sourcePath, outputPath]);
       return outputPath;
     } finally {
       if (extractedFramePath) {
@@ -107,8 +104,7 @@ class Ffmpeg {
 
   async convertGifToMp4(inputPath) {
     const outputPath = await this._createTempFilePath("mp4");
-    const command = `ffmpeg -y -i "${inputPath}" -movflags faststart -pix_fmt yuv420p -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -an "${outputPath}"`;
-    await this._executeCommand(command);
+    await this._executeCommand(["-i", inputPath, "-movflags", "faststart", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-an", outputPath]);
     return outputPath;
   }
 

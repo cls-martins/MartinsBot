@@ -78,7 +78,6 @@ export default {
       getQuotedAudioSticker(webMessage, remoteJid) ??
       getStickerAudio(original) ??
       undefined;
-    console.log("[rename] Fluxo:", voice ? "COM AUDIO" : "SEM AUDIO");
     const inputPath = await downloadSticker(webMessage, getRandomName("webp"));
 
     try {
