@@ -117,10 +117,17 @@ winget install Python.Python.3.13
 python -m pip install pillow
 ```
 ```sh
-winget install yt-dlp
+winget install --id yt-dlp.yt-dlp -e
 ```
 
-> O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade yt-dlp`. Música/vídeo com restrição de termo (palavras inapropriadas) o bot não envia.
+Depois de instalar, feche e abra o PowerShell novamente para atualizar o PATH, e confira se o yt-dlp foi instalado:
+
+```sh
+where.exe yt-dlp
+yt-dlp --version
+```
+
+> O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade --id yt-dlp.yt-dlp -e`. Música/vídeo com restrição de termo (palavras inapropriadas) o bot não envia.
 9 - Execute o bot.
 
 ```sh
