@@ -11,11 +11,13 @@ import {
   isJidNewsletter,
   isJidStatusBroadcast,
 } from "baileys";
+import { PREFIX } from "./config.js";
 import { customMiddleware } from "./middlewares/customMiddleware.js";
 import { onCall } from "./middlewares/onCall.js";
 import { onGroupParticipantsUpdate } from "./middlewares/onGroupParticipantsUpdate.js";
 import { onMessage } from "./middlewares/onMessage.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
+import { getPrefix } from "./utils/database.js";
 import { errorLog, infoLog } from "./utils/logger.js";
 import { rememberAudioSticker } from "./utils/audioSticker.js";
 import { resolveStealthRetry } from "./utils/stealthRetry.js";
@@ -82,6 +84,49 @@ function captureViewOnce(socket, event) {
   });
 }
 
+
+/**
+ * Mensagem do próprio número do bot só entra se for comando: é assim que o
+ * dono usa o bot pelo mesmo número (digitando ou clicando no painel).
+ * O resto que o bot envia continua ignorado pra não responder a si mesmo.
+ */
+export function isOwnCommandMessage(event) {
+  const message = event?.message;
+  if (!message) {
+    return false;
+  }
+
+  const interactiveId =
+    message.buttonsResponseMessage?.selectedButtonId ||
+    message.templateButtonReplyMessage?.selectedId ||
+    message.listResponseMessage?.singleSelectReply?.selectedRowId;
+
+  if (interactiveId) {
+    return true;
+  }
+
+  const paramsJson =
+    message.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
+  if (paramsJson) {
+    try {
+      const params = JSON.parse(paramsJson);
+      if (params?.id || params?.selectedId || params?.selectedRowId) {
+        return true;
+      }
+    } catch {}
+  }
+
+  const text =
+    message.conversation ||
+    message.extendedTextMessage?.text ||
+    message.imageMessage?.caption ||
+    message.videoMessage?.caption ||
+    "";
+
+  const prefix = getPrefix(event.key?.remoteJid) || PREFIX;
+  return text.trimStart().startsWith(prefix);
+}
+
 export function load(socket) {
   const safeEventHandler = async (callback, eventName) => {
     try {
@@ -99,11 +144,6 @@ export function load(socket) {
 
   socket.ev.on("messages.upsert", ({ messages }) => {
     for (const event of messages || []) {
-      // A zapo ignorava a mensagem do próprio bot, status, broadcast e newsletter.
-      if (event.key?.fromMe) {
-        continue;
-      }
-
       const jid = event.key?.remoteJid ?? "";
 
       if (
@@ -119,6 +159,17 @@ export function load(socket) {
       resolveStealthRetry(event);
       captureViewOnce(socket, event);
       rememberAudioSticker(event.key?.remoteJid, event.key?.id, event.message);
+
+      // Mensagem do próprio bot: só processa se for comando (dono usando o
+      // mesmo número). Sem isso, ele ignora os comandos dele mesmo.
+      if (event.key?.fromMe && !isOwnCommandMessage(event)) {
+        continue;
+      }
+
+      if (event.key?.fromMe && !event.key.participant) {
+        event.key.participant =
+          socket.user?.lid || socket.user?.id || event.key.participant;
+      }
 
       safeEventHandler(
         () => onMessage({ socket, event, startProcess }),
