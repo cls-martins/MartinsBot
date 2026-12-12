@@ -119,8 +119,8 @@ async function loopAudio(buffer, vezes = 4) {
 
 async function audioAnalisavel(audio) {
   const buffer = await downloadAudioStickerAudio(audio);
-  return Number(audio.seconds) > 0 && Number(audio.seconds) < 3
-    ? loopAudio(buffer)
+  return !Number(audio.seconds) || Number(audio.seconds) < 5
+    ? loopAudio(buffer, 8)
     : buffer;
 }
 
