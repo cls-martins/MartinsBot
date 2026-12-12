@@ -117,14 +117,10 @@ winget install Python.Python.3.13
 python -m pip install pillow
 ```
 ```sh
-npm install yt search
-```
-```sh
 winget install yt-dlp
 ```
-```sh
-winget install jimp
-```
+
+> O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade yt-dlp`. Vídeo com restrição de idade não baixa sem login no YouTube.
 9 - Execute o bot.
 
 ```sh
@@ -331,7 +327,6 @@ export async function customMiddleware({ type, commonFunctions }) {
 - 📝 package-lock.json ➔ _arquivo de cache das dependências do bot_
 - 📝 package.json ➔ _arquivo de definição das dependências do bot_
 - 📝 reset-qr-auth.sh ➔ _arquivo para excluir as credenciais do bot_
-- 📝 yt-dlp.exe ➔ _app que faz os comandos do PLAY e YT-VIDEO funcionar_
 - 📝 ⚡-cases-estao-aqui.js ➔ _easter egg_
 
 ## Atualizar o bot
