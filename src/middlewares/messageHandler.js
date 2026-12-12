@@ -68,7 +68,7 @@ export async function messageHandler(socket, webMessage) {
 
       if (ehGemidao) {
         await socket.sendMessage(remoteJid, {
-          text: "🚫 Gemidão apagado com sucesso!",
+          text: "🚫 Gemidão apagado com sucesso! Não envie gemidões nesse grupo!",
         });
 
         const chave = `${remoteJid}:${userLid}`;
@@ -89,18 +89,20 @@ export async function messageHandler(socket, webMessage) {
             mentions: [userLid],
           });
 
-          if (total >= limite) {
+          if (seguidos >= 7 || total >= limite) {
             gemidoesSeguidos.delete(chave);
-            await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
+            await socket.sendMessage(remoteJid, {
+              text: `🚫 @${numero} foi banido por insistência em enviar gemidão.`,
+              mentions: [userLid],
+            });
+            await socket
+              .groupParticipantsUpdate(remoteJid, [userLid], "remove")
+              .catch(() => {});
           }
         }
       }
 
       return;
-    }
-
-    if (userLid && !ehGemidao) {
-      gemidoesSeguidos.delete(`${remoteJid}:${userLid}`);
     }
 
     if (fromMe || !userLid) {
