@@ -120,3 +120,12 @@ export async function isGemidao(audio) {
     return false;
   }
 }
+
+/** Cadastra o áudio de uma figurinha como gemidão conhecido. */
+export async function registerGemidao(audio) {
+  const buffer = await downloadAudioStickerAudio(audio);
+  return runSonik(
+    ["register", "--store", GEMIDAO_STORE, "--label", GEMIDAO_LABEL, "-"],
+    buffer,
+  );
+}
