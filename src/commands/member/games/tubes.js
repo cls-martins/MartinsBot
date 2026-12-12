@@ -21,14 +21,13 @@ export default {
       footer: "MartinsBot • Games",
       interactiveButtons: [
         {
-          name: "open_webview",
+          // cta_url sozinho envia; open_webview sozinho o WhatsApp
+          // descarta (só enviava junto com o botão quick_reply do tubo).
+          name: "cta_url",
           buttonParamsJson: {
-            title: "Jogar no WhatsApp",
-            link: {
-              url: SITE_URL,
-              in_app_webview: true,
-              full_screen: true,
-            },
+            display_text: "Jogar no WhatsApp",
+            url: SITE_URL,
+            merchant_url: SITE_URL,
           },
         },
       ],
