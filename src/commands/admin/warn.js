@@ -2,7 +2,7 @@
 Coloca advertencia em um membro de grupo
 */
 
-import { BOT_LID, OWNER_LID } from "../../config.js";
+import { BOT_LID, OWNER_LID, PREFIX } from "../../config.js";
 import { DangerError, InvalidParameterError } from "../../errors/index.js";
 import { onlyNumbers } from "../../utils/index.js";
 import { errorLog } from "../../utils/logger.js";
@@ -13,6 +13,7 @@ export default {
   name: "warn",
   description: "Aplica advertência a um membro.",
   commands: ["warn", "advertir", "adverter", "advt"],
+  usage: `${PREFIX}warn @usuario <motivo> ou responda a mensagem com ${PREFIX}warn <motivo>`,
   handle: async ({
     args,
     isReply,
@@ -51,7 +52,11 @@ export default {
         );
       }
 
-      if (args.length && !args[0].includes("@")) {
+      // Respondendo uma mensagem, o alvo é quem mandou a mensagem citada
+      // e todo o texto depois do comando é o motivo, sem precisar mencionar.
+      // Sem responder, o primeiro argumento precisa ser a menção.
+      const primeiroEhMencao = args.length > 0 && args[0].includes("@");
+      if (!isReply && args.length && !primeiroEhMencao) {
         throw new InvalidParameterError('Use "@" ao mencionar um usuário.');
       }
 
@@ -69,7 +74,9 @@ export default {
         throw new DangerError("Não é possível advertir este usuário.");
       }
 
-      const reason = args.slice(1).join(" ") || "Advertência genérica";
+      const reason =
+        (primeiroEhMencao ? args.slice(1) : args).join(" ").trim() ||
+        "Advertência genérica";
       const newCount = addWarn(remoteJid, targetLid, reason);
       const limit = getWarnLimit(remoteJid);
 
