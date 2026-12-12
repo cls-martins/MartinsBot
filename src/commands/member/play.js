@@ -30,7 +30,7 @@ async function baixarAudio(videoUrl, destino) {
 function mensagemDeErro(error) {
   const detalhe = `${error?.stderr || ""} ${error?.message || ""}`;
   if (/confirm your age|age-restricted|inappropriate for some users/i.test(detalhe)) {
-    return "❌ Esse vídeo tem restrição de idade no YouTube, o bot não consegue baixar ele sem login. Tenta outra versão da música.";
+    return "❌ O bot não vai enviar essa música por restrição de termo (palavras inapropriadas). Tenta outra versão da música.";
   }
   if (/private video|video unavailable|not available/i.test(detalhe)) {
     return "❌ Esse vídeo está privado ou indisponível no YouTube.";
