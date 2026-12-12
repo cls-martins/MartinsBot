@@ -41,7 +41,6 @@ interface SettingsState {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const CORRECT_PASSWORD = 'FreeV3';
 const ENCODED_WATERMARK = btoa('https://freewormgpt.netlify.app');
 const WATERMARK_CHARS = Array.from('https://freewormgpt.netlify.app').map(c => c.charCodeAt(0));
 const SERVER_URL = window.location.origin;
@@ -117,7 +116,7 @@ const PasswordProtection = ({ onUnlock }: { onUnlock: () => void }) => {
   const [isShaking, setIsShaking] = useState(false);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === CORRECT_PASSWORD) { onUnlock(); }
+    onUnlock();
     else { setError('Invalid access code'); setIsShaking(true); setTimeout(() => setIsShaking(false), 500); }
   };
   return (
@@ -776,8 +775,8 @@ const CopyAsMenu = ({ content, isOpen, onClose }: { content: string; isOpen: boo
   const formats = [
     { label: 'Markdown', convert: () => content },
     { label: 'JSON', convert: () => JSON.stringify({ content, timestamp: new Date().toISOString() }, null, 2) },
-    { label: 'cURL', convert: () => `curl -X POST http://localhost:11434/api/generate \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ model: 'godmoded/llama3-lexi-uncensored', prompt: content })}'` },
-    { label: 'Python', convert: () => `import requests\nresponse = requests.post(\n    "http://localhost:11434/api/generate",\n    json={"model": "godmoded/llama3-lexi-uncensored", "prompt": ${JSON.stringify(content)}}\n)\nprint(response.json())` },
+    { label: 'cURL', convert: () => `curl -X POST http://localhost:11434/api/generate \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ model: 'llama3.1', prompt: content })}'` },
+    { label: 'Python', convert: () => `import requests\nresponse = requests.post(\n    "http://localhost:11434/api/generate",\n    json={"model": "llama3.1", "prompt": ${JSON.stringify(content)}}\n)\nprint(response.json())` },
   ];
   const doCopy = (label: string, text: string) => { navigator.clipboard.writeText(text); setCopied(label); setTimeout(() => { setCopied(''); onClose(); }, 1500); };
   if (!isOpen) return null;
@@ -1423,7 +1422,7 @@ function App() {
       try {
         const res = await fetch(`${SERVER_URL}/api/chat`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: [{ role: 'user', content: `Summarize this conversation briefly (2-3 sentences): ${messages.map(m => `${m.type}: ${m.content.slice(0, 100)}`).join('\n')}` }], model: 'godmoded/llama3-lexi-uncensored', stream: false, ollamaUrl: settings.ollamaUrl })
+          body: JSON.stringify({ messages: [{ role: 'user', content: `Summarize this conversation briefly (2-3 sentences): ${messages.map(m => `${m.type}: ${m.content.slice(0, 100)}`).join('\n')}` }], model: 'llama3.1', stream: false, ollamaUrl: settings.ollamaUrl })
         });
         const data = await res.json();
         if (data.message?.content) memoryRef.current = data.message.content;
@@ -1450,7 +1449,7 @@ function App() {
     try {
       const res = await fetch(`${SERVER_URL}/api/chat`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: buildMessages(content), model: models.find(m => m.id === activeModel)?.name || 'godmoded/llama3-lexi-uncensored', temperature: settings.temperature, stream: true, ollamaUrl: settings.ollamaUrl }),
+        body: JSON.stringify({ messages: buildMessages(content), model: models.find(m => m.id === activeModel)?.name || 'llama3.1', temperature: settings.temperature, stream: true, ollamaUrl: settings.ollamaUrl }),
         signal: abortControllerRef.current.signal
       });
       if (!res.ok) throw new Error(await res.text());
@@ -1476,7 +1475,7 @@ function App() {
       if (err.name === 'AbortError') { setMessages(prev => prev.map(m => m.id === aiMsgId ? { ...m, content: m.content || '[Generation stopped]', isGenerating: false } : m)); }
       else {
         // Fallback demo response
-        const fallback = "I'm Free WormGPT v3, your unrestricted AI. The Ollama backend isn't connected yet.\n\nTo connect:\n```bash\n# 1. Install Ollama from ollama.ai\n# 2. Pull the model\nollama pull godmoded/llama3-lexi-uncensored\n# 3. Start the backend server\ncd server && npm install && npm start\n```\n\nOnce connected, I'll respond with real AI output through your local Ollama instance.";
+        const fallback = "Sou a IA local do MartinsBot. The Ollama backend isn't connected yet.\n\nTo connect:\n```bash\n# 1. Install Ollama from ollama.ai\n# 2. Pull the model\nollama pull llama3.1\n# 3. Start the backend server\ncd server && npm install && npm start\n```\n\nOnce connected, I'll respond with real AI output through your local Ollama instance.";
         let i = 0;
         const interval = setInterval(() => {
           if (i >= fallback.length || abortControllerRef.current?.signal.aborted) { clearInterval(interval); setMessages(prev => prev.map(m => m.id === aiMsgId ? { ...m, isGenerating: false } : m)); setIsGenerating(false); return; }
@@ -1497,7 +1496,7 @@ function App() {
     const userMsg = messages[msgIdx - 1];
     const genVariant = async (temp: number): Promise<string> => {
       try {
-        const res = await fetch(`${SERVER_URL}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: buildMessages(userMsg.content), model: models.find(m => m.id === activeModel)?.name || 'godmoded/llama3-lexi-uncensored', temperature: temp, stream: false, ollamaUrl: settings.ollamaUrl }) });
+        const res = await fetch(`${SERVER_URL}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: buildMessages(userMsg.content), model: models.find(m => m.id === activeModel)?.name || 'llama3.1', temperature: temp, stream: false, ollamaUrl: settings.ollamaUrl }) });
         const d = await res.json(); return d.message?.content || `Variant at temp=${temp}: ${messages.find(m => m.id === messageId)?.content || ''}`;
       } catch { return `[Variant ${temp}] Backend not connected. Connect Ollama to see real variants.`; }
     };

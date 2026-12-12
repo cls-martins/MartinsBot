@@ -14,7 +14,6 @@ Then:
 ```
 
 Open: **http://localhost:3001**  
-Password: **Realnojokepplwazy1234**
 
 ---
 
@@ -32,7 +31,7 @@ Password: **Realnojokepplwazy1234**
 curl -fsSL https://ollama.ai/install.sh | sh
 
 # 2. Pull model (required)
-ollama pull godmoded/llama3-lexi-uncensored
+ollama pull llama3.1
 
 # 3. Start Ollama
 ollama serve

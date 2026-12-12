@@ -115,7 +115,6 @@ start.bat
 A terminal window will open, and your browser will automatically open to:
 **http://localhost:3001**
 
-**Password:** `Realnojokepplwazy1234`
 
 > Keep the terminal window open while using WormGPT. Closing it stops the server.
 
@@ -124,9 +123,8 @@ A terminal window will open, and your browser will automatically open to:
 ## First-Time Setup Inside the App
 
 1. Open **http://localhost:3001** in your browser
-2. Enter the password: `Realnojokepplwazy1234`
 3. The app checks if Ollama is running — you'll see a green status indicator
-4. The default model is `godmoded/llama3-lexi-uncensored`
+4. The default model is `llama3.1`
 5. Start chatting!
 
 ---
@@ -168,7 +166,7 @@ Ollama is not installed.
 The model download failed (usually network issue).
 - Manually pull the model after install:
 ```
-ollama pull godmoded/llama3-lexi-uncensored
+ollama pull llama3.1
 ```
 
 ### "Frontend build failed" / TypeScript errors

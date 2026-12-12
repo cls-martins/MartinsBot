@@ -28,7 +28,6 @@ echo "╔═══════════════════════�
 echo "║  🐛 WormGPT Enhanced Running!         ║"
 echo "║                                       ║"
 echo "║  → http://localhost:3001              ║"
-echo "║  Password: Realnojokepplwazy1234      ║"
 echo "║                                       ║"
 echo "║  Press Ctrl+C to stop                 ║"
 echo "╚═══════════════════════════════════════╝"

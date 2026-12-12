@@ -37,9 +37,9 @@ OLLAMA_PID=$!
 sleep 3
 
 # Pull required model
-echo "📥 Pulling model: godmoded/llama3-lexi-uncensored"
+echo "📥 Pulling model: llama3.1"
 echo "   (This may take a few minutes on first run)"
-ollama pull godmoded/llama3-lexi-uncensored || echo "⚠️  Model pull failed — try manually: ollama pull godmoded/llama3-lexi-uncensored"
+ollama pull llama3.1 || echo "⚠️  Model pull failed — try manually: ollama pull llama3.1"
 
 # Install frontend deps
 echo ""
@@ -68,6 +68,5 @@ echo "║  ✅  Installation Complete!               ║"
 echo "║                                           ║"
 echo "║  Run:  ./start.sh                         ║"
 echo "║  Open: http://localhost:3001              ║"
-echo "║  Pass: Realnojokepplwazy1234              ║"
 echo "╚═══════════════════════════════════════════╝"
 echo ""

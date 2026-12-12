@@ -29,7 +29,6 @@ echo   WormGPT Enhanced is Running!
 echo  ===========================================
 echo.
 echo   Browser:  http://localhost:3001
-echo   Password: Realnojokepplwazy1234
 echo.
 echo   Opening browser...
 start http://localhost:3001

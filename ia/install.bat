@@ -55,13 +55,13 @@ start /B "" ollama serve >nul 2>&1
 timeout /t 3 /nobreak >nul
 
 :: Pull model
-echo  [INFO] Pulling model: godmoded/llama3-lexi-uncensored
+echo  [INFO] Pulling model: llama3.1
 echo  (This may take several minutes on first run - model is ~4GB)
 echo.
-ollama pull godmoded/llama3-lexi-uncensored
+ollama pull llama3.1
 if %errorlevel% neq 0 (
     echo  [WARN] Model pull failed. You can pull it later with:
-    echo         ollama pull godmoded/llama3-lexi-uncensored
+    echo         ollama pull llama3.1
 )
 
 :: Install frontend dependencies
@@ -110,6 +110,5 @@ echo   To start WormGPT, double-click: start.bat
 echo   Or run in terminal:  start.bat
 echo.
 echo   Then open your browser to: http://localhost:3001
-echo   Password: Realnojokepplwazy1234
 echo.
 pause
