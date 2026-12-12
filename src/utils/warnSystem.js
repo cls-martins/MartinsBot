@@ -24,7 +24,6 @@ const INITIAL_WARN_LIMIT = 3;
 
 function loadDB() {
   if (!fs.existsSync(DB_PATH)) {
-    console.log("[WARN SYSTEM] Criando arquivo warns.json...");
     const dbDir = path.dirname(DB_PATH);
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
@@ -37,7 +36,6 @@ function loadDB() {
   const parsed = JSON.parse(content);
 
   if (Array.isArray(parsed)) {
-    console.log("[WARN SYSTEM] Convertendo warns.json de array para objeto...");
     fs.writeFileSync(DB_PATH, JSON.stringify({}, null, 2));
     return {};
   }
@@ -46,12 +44,7 @@ function loadDB() {
 }
 
 function saveDB(data) {
-  console.log(
-    "[WARN SYSTEM] Salvando advertências:",
-    JSON.stringify(data, null, 2),
-  );
   fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
-  console.log("[WARN SYSTEM] ✅ Advertências salvas com sucesso!");
 }
 
 function ensureGroup(db, groupId) {
@@ -71,9 +64,6 @@ function ensureUser(db, groupId, userLid) {
 }
 
 export function addWarn(groupId, userLid, reason = "Advertência genérica") {
-  console.log(
-    `[WARN SYSTEM] Adicionando advertência - Grupo: ${groupId}, Usuário: ${userLid}, Motivo: ${reason}`,
-  );
 
   const db = loadDB();
   const user = ensureUser(db, groupId, userLid);
@@ -82,7 +72,6 @@ export function addWarn(groupId, userLid, reason = "Advertência genérica") {
   saveDB(db);
 
   const validCount = user.filter((w) => w.valid).length;
-  console.log(`[WARN SYSTEM] Total de advertências válidas: ${validCount}`);
 
   return validCount;
 }
