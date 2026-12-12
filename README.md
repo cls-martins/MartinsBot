@@ -120,7 +120,7 @@ python -m pip install pillow
 winget install yt-dlp
 ```
 
-> O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade yt-dlp`. Vídeo com restrição de idade não baixa sem login no YouTube.
+> O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade yt-dlp`. Música/vídeo com restrição de termo (palavras inapropriadas) o bot não envia.
 9 - Execute o bot.
 
 ```sh
