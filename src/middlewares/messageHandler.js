@@ -22,7 +22,11 @@ import { hasDirectMedia } from "../utils/index.js";
 import { errorLog } from "../utils/logger.js";
 import { hasPaymentMessage } from "../utils/paymentMessage.js";
 import { handleQuotedLinkRestriction } from "../utils/quotedLinkAction.js";
+import { addWarn, getWarnLimit } from "../utils/warnSystem.js";
 import { isAdmin } from "./index.js";
+
+// Gemidões seguidos por grupo+membro: 3º, 5º e 7º viram warn.
+const gemidoesSeguidos = new Map();
 
 export async function messageHandler(socket, webMessage) {
   try {
@@ -64,11 +68,39 @@ export async function messageHandler(socket, webMessage) {
 
       if (ehGemidao) {
         await socket.sendMessage(remoteJid, {
-          text: "gemidão apagado com sucesso",
+          text: "🚫 Gemidão apagado com sucesso!",
         });
+
+        const chave = `${remoteJid}:${userLid}`;
+        const seguidos = (gemidoesSeguidos.get(chave) || 0) + 1;
+        gemidoesSeguidos.set(chave, seguidos);
+
+        if ([3, 5, 7].includes(seguidos) && userLid) {
+          const total = addWarn(
+            remoteJid,
+            userLid,
+            "enviou gemidão mesmo com aviso.",
+          );
+          const limite = getWarnLimit(remoteJid);
+          const numero = userLid.replace(/[^0-9]/g, "");
+
+          await socket.sendMessage(remoteJid, {
+            text: `⚠️ @${numero} foi advertido!\nMotivo: enviou gemidão mesmo com aviso.\nTotal: ${total}/${limite}`,
+            mentions: [userLid],
+          });
+
+          if (total >= limite) {
+            gemidoesSeguidos.delete(chave);
+            await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
+          }
+        }
       }
 
       return;
+    }
+
+    if (userLid && !ehGemidao) {
+      gemidoesSeguidos.delete(`${remoteJid}:${userLid}`);
     }
 
     if (fromMe || !userLid) {
