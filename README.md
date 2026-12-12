@@ -2,7 +2,7 @@
 
 ![MartinsBot - Flk takeshi-bot](./assets/images/takeshi-bot.png)
 
-[![Version](https://img.shields.io/badge/Vers%C3%A3o-8.11.0-blue)](https://github.com/cls-martins/martinsbot)
+[![Version](https://img.shields.io/badge/Vers%C3%A3o-9.1.0-blue)](https://github.com/cls-martins/martinsbot)
  > Base para bots de WhatsApp multifuncional com diversos comandos prontos.
 
 [![Node.js](https://img.shields.io/badge/Node.js-26-green?logo=node.js)](https://nodejs.org/en)
