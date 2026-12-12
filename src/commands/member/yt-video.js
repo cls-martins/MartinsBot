@@ -16,7 +16,7 @@ const execFileAsync = promisify(execFile);
 function mensagemDeErro(error) {
   const detalhe = `${error?.stderr || ""} ${error?.message || ""}`;
   if (/confirm your age|age-restricted|inappropriate for some users/i.test(detalhe)) {
-    return "❌ Esse vídeo tem restrição de idade no YouTube, o bot não consegue baixar ele sem login.";
+    return "❌ O bot não vai enviar esse vídeo por restrição de termo (palavras inapropriadas).";
   }
   if (/private video|video unavailable|not available/i.test(detalhe)) {
     return "❌ Esse vídeo está privado ou indisponível no YouTube.";
