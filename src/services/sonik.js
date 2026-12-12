@@ -104,8 +104,20 @@ async function loopAudio(buffer, vezes = 4) {
   const saida = path.join(TEMP_DIR, `gemidao-${Date.now()}-out.ogg`);
   try {
     await fs.promises.writeFile(entrada, buffer);
+    // Repetir igual não cria frames informativos novos; varia o tempo de
+    // cada repetição um pouco pra impressão digital ficar longa de verdade.
+    const tempos = [1, 0.97, 1.03, 0.99, 1.01, 0.98, 1.02, 1];
+    const partes = tempos
+      .slice(0, vezes)
+      .map((tempo, i) => `[0:a]atempo=${tempo}[a${i}]`)
+      .join(";");
+    const filtro = `${partes};${tempos
+      .slice(0, vezes)
+      .map((_, i) => `[a${i}]`)
+      .join("")}concat=n=${vezes}:v=0:a=1[out]`;
     await execFileAsync("ffmpeg", [
-      "-y", "-stream_loop", String(vezes - 1), "-i", entrada,
+      "-y", "-i", entrada,
+      "-filter_complex", filtro, "-map", "[out]",
       "-c:a", "libopus", saida,
     ]);
     return await fs.promises.readFile(saida);
