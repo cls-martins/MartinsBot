@@ -7,7 +7,7 @@ import {
 } from "../../services/chat-theme.js";
 import { downloadAIImageData } from "../../utils/aiImage.js";
 
-const THEME_LIST = CHAT_THEMES.map((theme) => `▢ • ${theme}`).join("\n");
+const THEME_LIST = CHAT_THEMES.map((theme) => `┠ ${theme}`).join("\n");
 
 export default {
   name: "tema",
