@@ -5,8 +5,8 @@
 [![Version](https://img.shields.io/badge/Vers%C3%A3o-8.11.0-blue)](https://github.com/guiireal/takeshi-bot)
  > Base para bots de WhatsApp multifuncional com diversos comandos prontos.
 
-[![Node.js](https://img.shields.io/badge/Node.js-24-green?logo=node.js)](https://nodejs.org/en)
-[![Baileys](https://img.shields.io/badge/Baileys-7.0.0-purple?logo=whatsapp)](https://github.com/WhiskeySockets/Baileys)
+[![Node.js](https://img.shields.io/badge/Node.js-26-green?logo=node.js)](https://nodejs.org/en)
+[![Baileys](https://img.shields.io/badge/Baileys-7.2.0-purple?logo=whatsapp)](https://github.com/WhiskeySockets/Baileys)
 [![FFMPEG](https://img.shields.io/badge/FFMPEG-Latest-orange?logo=ffmpeg)](https://ffmpeg.org/)
 ## Desenvolvida do zero, no vídeo
 
@@ -53,7 +53,7 @@ Não nos responsabilizamos por qualquer uso indevido deste bot. É de responsabi
 
 Clique com o botão direito no menu iniciar, escolha `Terminal (Admin)` ou `Windows PowerShell (Admin)`.
 
-2 - Instale o Git, Node.js 24.x.x ou superior e FFmpeg.
+2 - Instale o Git, Node.js 26.x.x ou superior e FFmpeg.
 
 Se você usa Windows 10 ou Windows 11 com `winget`, execute:
 
@@ -66,7 +66,7 @@ winget install --id Gyan.FFmpeg -e
 Se algum comando acima não funcionar, instale manualmente:
 
 - Git: [https://git-scm.com/downloads/win](https://git-scm.com/downloads/win)
-- Node.js 24.x.x ou superior: [https://nodejs.org/en](https://nodejs.org/en)
+- Node.js 26.x.x ou superior: [https://nodejs.org/en](https://nodejs.org/en)
 - FFmpeg: [https://ffmpeg.org/download.html](https://ffmpeg.org/download.html)
 
 3 - Feche e abra o PowerShell novamente para atualizar o PATH.
@@ -80,7 +80,7 @@ git --version
 ffmpeg -version
 ```
 
-O comando `node -v` deve exibir uma versão `v24.x.x`.
+O comando `node -v` deve exibir uma versão `v26.x.x` ou superior.
 
 5 - Escolha uma pasta para colocar os arquivos do bot.
 
@@ -128,6 +128,8 @@ yt-dlp --version
 ```
 
 > O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade --id yt-dlp.yt-dlp -e`. Música/vídeo com restrição de termo (palavras inapropriadas) o bot não envia.
+
+> Base atualizada pra 9.1 (Baileys 7.2, Node 26): a sessão migra sozinha dos arquivos antigos pra SQLite (`assets/auth/baileys/state.sqlite`) no primeiro `npm start`. Comandos novos locais, sem API: `!afk`, `!agendar`, `!block-wpp`, `!warn-reactivate`, `!tomp3`, efeitos de imagem (`!blur`, `!contraste`, `!espelhar`, `!gray`, `!pixel`) e as proteções `anti-sticker-audio`/`anti-gemidao` no painel. O anti-gemidão precisa do `sonik` e do `fpcalc` instalados no PC (ou na pasta `bin/` do bot); sem eles, ele só não apaga nada.
 9 - Execute o bot.
 
 ```sh
@@ -299,7 +301,7 @@ export async function customMiddleware({ type, commonFunctions }) {
    - 📁 temp ➔ _arquivos temporários_
 - 📁 database ➔ _arquivos de dados dos comandos_
 - 📁 node_modules ➔ _módulos do Node.js_
-- 📁 scripts ➔ _scripts de apoio, incluindo o patch de botões e listas do Baileys_
+- 📁 patches ➔ _patch da Baileys aplicado pelo patch-package no `npm install`_
 - 📁 src ➔ _código fonte do bot (geralmente você mexerá mais aqui)_
    - 📁 @types ➔ _pasta onde fica as definições de tipos_
    - 📁 commands ➔ _pasta onde ficam os comandos_

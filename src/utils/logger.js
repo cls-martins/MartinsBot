@@ -101,3 +101,10 @@ const banner = [linhaBorda, linhaVazia, ...corpo, linhaVazia, linhaBorda].join("
 console.log("\n" + banner + "\n");
 console.log(`  ${red}🤖 Versão: ${reset}${pkg.version}\n`);
 }
+
+/**
+ * Largura do terminal atual (80 quando não há TTY).
+ */
+export function getTerminalWidth() {
+  return process.stdout.columns || 80;
+}

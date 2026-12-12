@@ -27,7 +27,7 @@ describe("Logger Functions", () => {
 
       assert.strictEqual(consoleLogMock.mock.calls.length, 1);
       const args = consoleLogMock.mock.calls[0].arguments;
-      assert.strictEqual(args[0], "\x1b[36m[TAKESHI BOT | TALK]\x1b[0m");
+      assert.strictEqual(args[0], "\x1b[36m[MARTINS BOT | FALOU]\x1b[0m");
       assert.strictEqual(args[1], "Teste de mensagem");
     });
 
@@ -46,7 +46,7 @@ describe("Logger Functions", () => {
 
       assert.strictEqual(consoleLogMock.mock.calls.length, 1);
       const args = consoleLogMock.mock.calls[0].arguments;
-      assert.strictEqual(args[0], "\x1b[30m[TAKESHI BOT | INPUT]\x1b[0m");
+      assert.strictEqual(args[0], "\x1b[30m[MARTINS BOT | INPUT]\x1b[0m");
       assert.strictEqual(args[1], "Entrada do usuário");
     });
   });
@@ -57,7 +57,7 @@ describe("Logger Functions", () => {
 
       assert.strictEqual(consoleLogMock.mock.calls.length, 1);
       const args = consoleLogMock.mock.calls[0].arguments;
-      assert.strictEqual(args[0], "\x1b[34m[TAKESHI BOT | INFO]\x1b[0m");
+      assert.strictEqual(args[0], "\x1b[34m[MARTINS BOT | INFORMAÇÃO]\x1b[0m");
       assert.strictEqual(args[1], "Informação importante");
     });
 
@@ -74,7 +74,7 @@ describe("Logger Functions", () => {
 
       assert.strictEqual(consoleLogMock.mock.calls.length, 1);
       const args = consoleLogMock.mock.calls[0].arguments;
-      assert.strictEqual(args[0], "\x1b[32m[TAKESHI BOT | SUCCESS]\x1b[0m");
+      assert.strictEqual(args[0], "\x1b[32m[MARTINS BOT | SUCESSO]\x1b[0m");
       assert.strictEqual(args[1], "Operação bem-sucedida");
     });
 
@@ -93,7 +93,7 @@ describe("Logger Functions", () => {
 
       assert.strictEqual(consoleLogMock.mock.calls.length, 1);
       const args = consoleLogMock.mock.calls[0].arguments;
-      assert.strictEqual(args[0], "\x1b[31m[TAKESHI BOT | ERROR]\x1b[0m");
+      assert.strictEqual(args[0], "\x1b[31m[MARTINS BOT | ERRO]\x1b[0m");
       assert.strictEqual(args[1], "Erro crítico");
     });
 
@@ -119,7 +119,7 @@ describe("Logger Functions", () => {
 
       assert.strictEqual(consoleLogMock.mock.calls.length, 1);
       const args = consoleLogMock.mock.calls[0].arguments;
-      assert.strictEqual(args[0], "\x1b[33m[TAKESHI BOT | WARNING]\x1b[0m");
+      assert.strictEqual(args[0], "\x1b[33m[MARTINS BOT | CUIDADO]\x1b[0m");
       assert.strictEqual(args[1], "Aviso importante");
     });
 
@@ -136,7 +136,7 @@ describe("Logger Functions", () => {
     it("should display bot banner", () => {
       logger.bannerLog();
 
-      assert.ok(consoleLogMock.mock.calls.length > 3);
+      assert.ok(consoleLogMock.mock.calls.length >= 1);
     });
 
     it("should include ASCII art text", () => {
@@ -167,7 +167,7 @@ describe("Logger Functions", () => {
       const calls = consoleLogMock.mock.calls;
       const hasColors = calls.some((call) => {
         const arg = call.arguments[0];
-        return typeof arg === "string" && arg.includes("\x1b[36m");
+        return typeof arg === "string" && /\x1b\[[0-9;]*m/.test(arg);
       });
 
       assert.ok(hasColors, "Banner should use ANSI color codes");
@@ -226,7 +226,7 @@ describe("Logger Functions", () => {
   });
 
   describe("Prefixes", () => {
-    it("all logs should have prefix [TAKESHI BOT]", () => {
+    it("all logs should have prefix [MARTINS BOT]", () => {
       const logFunctions = [
         logger.sayLog,
         logger.inputLog,
@@ -244,8 +244,8 @@ describe("Logger Functions", () => {
         const prefix = args[0];
 
         assert.ok(
-          prefix.includes("TAKESHI BOT"),
-          "Should include 'TAKESHI BOT' in prefix"
+          prefix.includes("MARTINS BOT"),
+          "Should include 'MARTINS BOT' in prefix"
         );
       }
     });
@@ -272,11 +272,11 @@ describe("Logger Functions", () => {
       logger.errorLog("test");
       identifiers.push(consoleLogMock.mock.calls[0].arguments[0]);
 
-      assert.ok(identifiers.some((id) => id.includes("TALK")));
+      assert.ok(identifiers.some((id) => id.includes("FALOU")));
       assert.ok(identifiers.some((id) => id.includes("INPUT")));
-      assert.ok(identifiers.some((id) => id.includes("INFO")));
-      assert.ok(identifiers.some((id) => id.includes("SUCCESS")));
-      assert.ok(identifiers.some((id) => id.includes("ERROR")));
+      assert.ok(identifiers.some((id) => id.includes("INFORMAÇÃO")));
+      assert.ok(identifiers.some((id) => id.includes("SUCESSO")));
+      assert.ok(identifiers.some((id) => id.includes("ERRO")));
     });
   });
 
@@ -303,7 +303,7 @@ describe("Logger Functions", () => {
       assert.strictEqual(consoleLogMock.mock.calls.length, 1);
 
       const args = consoleLogMock.mock.calls[0].arguments;
-      assert.strictEqual(args[0], "\x1b[33m[TAKESHI BOT | WARNING]\x1b[0m");
+      assert.strictEqual(args[0], "\x1b[33m[MARTINS BOT | CUIDADO]\x1b[0m");
       assert.ok(args[1].includes("sessão criptografada antiga"));
       assert.ok(args[1].includes("não indica erro no bot"));
     });

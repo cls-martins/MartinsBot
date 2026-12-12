@@ -353,8 +353,10 @@ describe("Database Functions", () => {
       const mutedFile = path.resolve(testDatabasePath, "muted.json");
       const mutedData = JSON.parse(fs.readFileSync(mutedFile, "utf8"));
 
-      const count =
-        mutedData[testGroupId]?.filter((id) => id === testMemberId).length || 0;
+      const groupMuted = mutedData[testGroupId] || {};
+      const count = Array.isArray(groupMuted)
+        ? groupMuted.filter((id) => id === testMemberId).length
+        : Object.keys(groupMuted).filter((id) => id === testMemberId).length;
       assert.strictEqual(count, 1);
     });
   });

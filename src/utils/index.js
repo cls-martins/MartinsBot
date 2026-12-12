@@ -1,45 +1,31 @@
 /**
  * Funções diversas.
  *
- * Aqui estão funções utilitárias para lidar com mensagens, arquivos, diretórios, comandos e outros aspectos do bot.
- * Você encontrará funções para extrair informações de mensagens, baixar arquivos, ler diretórios recursivamente, formatar comandos, verificar tipos de mensagens e muito mais.
- * E também funções para lidar com erros de Bad MAC, limpar chats, enviar mensagens de código formatadas, gerenciar dados de grupos e membros, e outras funcionalidades úteis para o funcionamento do bot.
- *
- * Funções listadas:
- * - question: Faz uma pergunta ao usuário no console e retorna a resposta.
- * - extractDataFromMessage: Extrai informações relevantes de uma mensagem recebida.
- *  - splitByCharacters: Divide uma string com base em caracteres específicos.
- * - formatCommand: Formata um comando removendo acentos e caracteres especiais.
- * - isGroup: Verifica se uma mensagem é de um grupo.
- * - onlyLettersAndNumbers: Remove caracteres que não sejam letras ou números.
- * - removeAccentsAndSpecialCharacters: Remove acentos e caracteres especiais de uma string.
- * - isTrue / isFalse: Verifica se uma palavra representa verdadeiro ou falso.
- * - baileysIs: Verifica se uma mensagem é do tipo especificado.
- * - getContent: Obtém o conteúdo de uma mensagem com base no contexto.
- * - getExtensionFromMimeType: Obtém a extensão de arquivo com base no tipo MIME.
- * - download: Baixa o conteúdo de uma mensagem e salva em um arquivo temporário.
- * - readDirectoryRecursive: Lê um diretório recursivamente e retorna os arquivos encontrados.
- * - findCommandImport: Procura e importa um comando com base no nome.
- * - readCommandImports: Lê e importa todos os comandos disponíveis.
- * - onlyNumbers: Remove caracteres que não sejam números.
- * - toUserLid / toUserJid: Converte um valor para o formato de ID do usuário.
- * - getBuffer: Obtém o buffer de um arquivo a partir de uma URL.
- * - getRandomNumber: Gera um número aleatório dentro de um intervalo.
- * - formatSecondsToMinutesAndSeconds: Formata segundos em minutos e segundos.
- * - readMore: Retorna uma string invisível para criar uma quebra de linha.
- * - getRandomName: Gera um nome de arquivo aleatório com extensão opcional.
- * - removeFileIfExists: Remove um arquivo se ele existir.
+ * @author Dev Gui
  */
 import axios from "axios";
-import { delay, downloadContentFromMessage } from "baileys";
-import { writeFile } from "fs/promises";
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
+import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
-import { ASSETS_DIR, COMMANDS_DIR, PREFIX, TEMP_DIR } from "../config.js";
+import { delay, downloadContentFromMessage } from "baileys";
+import {
+  getReadyViewOnceMessage,
+  getViewOnceMessage,
+  getViewOnceMessageKey,
+  hasMediaLocation,
+  hasUsableMediaKey,
+  unwrapMessageContent,
+} from "./viewOnceCache.js";
+import { COMMANDS_DIR, PREFIX, TEMP_DIR } from "../config.js";
 import { errorLog } from "./logger.js";
+import { detectMimetype } from "../services/imageOptimizer.js";
+
+const runFile = promisify(execFile);
 
 export function question(message) {
   const rl = readline.createInterface({
@@ -47,7 +33,12 @@ export function question(message) {
     output: process.stdout,
   });
 
-  return new Promise((resolve) => rl.question(message, resolve));
+  return new Promise((resolve) => {
+    rl.question(message, (answer) => {
+      rl.close();
+      resolve(answer);
+    });
+  });
 }
 
 function extractInteractiveResponseId(paramsJson) {
@@ -219,23 +210,18 @@ export function isFalse(word) {
   ].includes(removeAccentsAndSpecialCharacters(word.toLowerCase()));
 }
 
-export function baileysIs(webMessage, context) {
+export function hasMessageContent(webMessage, context) {
   return !!getContent(webMessage, context);
 }
 
 export function getContent(webMessage, context) {
-  return (
-    webMessage?.message?.[`${context}Message`] ||
-    webMessage?.message?.extendedTextMessage?.contextInfo?.quotedMessage?.[
-      `${context}Message`
-    ] ||
-    webMessage?.message?.viewOnceMessage?.message?.[`${context}Message`] ||
-    webMessage?.message?.extendedTextMessage?.contextInfo?.quotedMessage
-      ?.viewOnceMessage?.message?.[`${context}Message`] ||
-    webMessage?.message?.viewOnceMessageV2?.message?.[`${context}Message`] ||
-    webMessage?.message?.extendedTextMessage?.contextInfo?.quotedMessage
-      ?.viewOnceMessageV2?.message?.[`${context}Message`]
-  );
+  const field = `${context}Message`;
+  const root = unwrapMessageContent(webMessage?.message).message;
+  const quoted = unwrapMessageContent(
+    root?.extendedTextMessage?.contextInfo?.quotedMessage,
+  ).message;
+
+  return root?.[field] || quoted?.[field];
 }
 
 export function getExtensionFromMimeType(mimeType, fallback = "bin") {
@@ -256,24 +242,123 @@ export function getExtensionFromMimeType(mimeType, fallback = "bin") {
   return extensionsByMimeType[normalizedMimeType] || fallback;
 }
 
-export async function download(webMessage, fileName, context, extension) {
-  const content = getContent(webMessage, context);
+function quotedContextInfo(webMessage) {
+  return unwrapMessageContent(webMessage?.message).message?.extendedTextMessage
+    ?.contextInfo;
+}
+
+function quotedMessageKey(webMessage, contextInfo) {
+  if (!contextInfo?.stanzaId) {
+    return webMessage?.key;
+  }
+
+  return {
+    remoteJid: contextInfo.remoteJid || webMessage?.key?.remoteJid,
+    id: contextInfo.stanzaId,
+    fromMe: false,
+    participant: contextInfo.participant,
+  };
+}
+
+// O servidor manda visualização única só como "indisponível" para sessão Web.
+// O celular reenvia o corpo se a gente pedir; a resposta cai no cache.
+async function recoverWithheldViewOnce(socket, webMessage, contextInfo, cachedRef) {
+  if (
+    !contextInfo?.stanzaId ||
+    typeof socket?.requestPlaceholderResend !== "function"
+  ) {
+    return getViewOnceMessage(cachedRef);
+  }
+
+  const messageKey = quotedMessageKey(webMessage, contextInfo);
+  const request = socket
+    .requestPlaceholderResend(messageKey, { key: messageKey })
+    .catch(() => {});
+  const deadline = Date.now() + 12000;
+
+  while (Date.now() < deadline) {
+    const cached = getViewOnceMessage(cachedRef);
+
+    if (cached && (hasMediaLocation(cached) || hasUsableMediaKey(cached))) {
+      return cached;
+    }
+
+    await delay(200);
+  }
+
+  await request;
+  return getViewOnceMessage(cachedRef);
+}
+
+export async function download(webMessage, fileName, context, extension, socket) {
+  const type = `${context}Message`;
+  const contextInfo = quotedContextInfo(webMessage);
+  const cachedRef = {
+    chatJid: webMessage?.key?.remoteJid,
+    id: contextInfo?.stanzaId,
+    type,
+  };
+  let content = getContent(webMessage, context);
+
+  // A citação de visualização única perde a URL (e às vezes fica só com
+  // mediaKey). A original guardada é a que dá para baixar.
+  if (!hasMediaLocation(content) && !hasUsableMediaKey(content)) {
+    const cached = await getReadyViewOnceMessage(cachedRef);
+
+    if (cached && (hasMediaLocation(cached) || hasUsableMediaKey(cached))) {
+      content = cached;
+    } else {
+      const recovered = await recoverWithheldViewOnce(
+        socket,
+        webMessage,
+        contextInfo,
+        cachedRef,
+      );
+
+      if (recovered) {
+        content = recovered;
+      }
+    }
+  } else if (!hasMediaLocation(content)) {
+    const cached = await getReadyViewOnceMessage(cachedRef);
+
+    if (cached && (hasMediaLocation(cached) || hasUsableMediaKey(cached))) {
+      content = cached;
+    }
+  }
 
   if (!content) {
     return null;
   }
 
-  const stream = await downloadContentFromMessage(content, context);
+  // A Baileys não traz url/directPath na visualização única. O reupload
+  // pede o caminho ao aparelho de quem enviou.
+  if (
+    !hasMediaLocation(content) &&
+    hasUsableMediaKey(content) &&
+    typeof socket?.updateMediaMessage === "function"
+  ) {
+    const key = getViewOnceMessageKey(cachedRef) ||
+      quotedMessageKey(webMessage, contextInfo);
+    const updated = await socket.updateMediaMessage({
+      key,
+      message: { [type]: content },
+    });
 
-  let buffer = Buffer.from([]);
-
-  for await (const chunk of stream) {
-    buffer = Buffer.concat([buffer, chunk]);
+    content = updated?.message?.[type] || content;
   }
+
+  if (!hasMediaLocation(content)) {
+    return null;
+  }
+
+  const fetchMedia =
+    socket?.downloadContentFromMessage || downloadContentFromMessage;
+  const stream = await fetchMedia(content, context);
 
   const filePath = path.resolve(TEMP_DIR, `${fileName}.${extension}`);
 
-  await writeFile(filePath, buffer);
+  await pipeline(stream, fs.createWriteStream(filePath));
 
   return filePath;
 }
@@ -456,43 +541,111 @@ export function getUserName(webMessage, userLid, fallback = "usuario") {
   );
 }
 
-export async function ajustAudioByBuffer(audioBuffer, isPtt = true) {
-  return new Promise((resolve, reject) => {
-    const tempPath = path.resolve(
-      TEMP_DIR,
-      getRandomName(isPtt ? "ogg" : "mp3"),
-    );
+export async function probeMp4Dimensions(video) {
+  const videoPath = path.resolve(TEMP_DIR, `${randomUUID()}.mp4`);
 
-    fs.writeFileSync(tempPath, audioBuffer);
+  try {
+    await fs.promises.writeFile(videoPath, video);
+    const { stdout } = await runFile("ffprobe", [
+      "-v", "error",
+      "-f", "mov",
+      "-select_streams", "v:0",
+      "-show_entries", "stream=width,height",
+      "-of", "json",
+      videoPath,
+    ], { timeout: 5000, windowsHide: true });
+    const { width, height } = JSON.parse(stdout).streams?.[0] ?? {};
 
-    const outputPath = path.resolve(
-      TEMP_DIR,
-      getRandomName(isPtt ? "ogg" : "mp3"),
-    );
+    if (
+      Number.isInteger(width) && width > 0 &&
+      Number.isInteger(height) && height > 0
+    ) {
+      return { width, height };
+    }
+  } catch {
+    return undefined;
+  } finally {
+    removeFileIfExists(videoPath);
+  }
+}
 
-    const command = isPtt
-      ? `ffmpeg -i "${tempPath}" -vn -c:a libopus -f ogg -b:a 48k -ac 1 -y "${outputPath}"`
-      : `ffmpeg -i "${tempPath}" -vn -c:a libmp3lame -f mp3 -ar 44100 -ac 2 -b:a 128k -y "${outputPath}"`;
+export async function hasAudioStream(videoPath) {
+  const { stdout } = await runFile("ffprobe", [
+    "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=index",
+    "-of", "csv=p=0", videoPath,
+  ], { timeout: 5000, windowsHide: true });
+  return stdout.trim().length > 0;
+}
 
-    exec(command, (error) => {
-      if (error) {
-        console.error(error);
-        reject(error);
-        return;
+export async function ajustAudioByBuffer(audioBuffer, isPtt = true, maxSeconds, bitrateKbps = 48) {
+  const mimetype =
+    isPtt || maxSeconds ? undefined : await detectMimetype(audioBuffer);
+  if (mimetype === "audio/mpeg") {
+    return { audioBuffer, mimetype };
+  }
+
+  const tempPath = path.resolve(TEMP_DIR, getRandomName("bin"));
+  const outputPath = path.resolve(TEMP_DIR, getRandomName(isPtt ? "ogg" : "mp3"));
+  try {
+    await fs.promises.writeFile(tempPath, audioBuffer);
+    if (["audio/mp4", "audio/x-m4a", "video/mp4"].includes(mimetype)) {
+      const { stdout } = await runFile("ffprobe", [
+        "-v", "error", "-show_entries", "stream=codec_name,codec_type", "-of", "json", tempPath,
+      ], { timeout: 5000, windowsHide: true }).catch(() => ({ stdout: "{}" }));
+      const { streams = [] } = JSON.parse(stdout);
+      if (streams.length === 1 && streams[0].codec_type === "audio" && streams[0].codec_name === "aac") {
+        await fs.promises.rm(tempPath, { force: true });
+        return { audioBuffer, mimetype: "audio/mp4" };
       }
+    }
 
-      try {
-        const result = {
-          oldAudioPath: tempPath,
-          audioPath: outputPath,
-          audioBuffer: fs.readFileSync(outputPath),
-        };
-        resolve(result);
-      } catch (readError) {
-        reject(readError);
+    await runFile("ffmpeg", [
+      "-i", tempPath, "-vn",
+      ...(maxSeconds ? ["-t", String(maxSeconds)] : []),
+      ...(isPtt
+        ? ["-c:a", "libopus", "-f", "ogg", "-b:a", `${bitrateKbps}k`, "-ac", "1"]
+        : ["-c:a", "libmp3lame", "-f", "mp3", "-ar", "44100", "-ac", "2", "-b:a", "128k"]),
+      "-y", outputPath,
+    ], { windowsHide: true });
+    return {
+      oldAudioPath: tempPath,
+      audioPath: outputPath,
+      audioBuffer: await fs.promises.readFile(outputPath),
+      mimetype: isPtt ? "audio/ogg; codecs=opus" : "audio/mpeg",
+    };
+  } catch (error) {
+    removeFileIfExists(tempPath);
+    removeFileIfExists(outputPath);
+    throw error;
+  }
+}
+
+// Duração e waveform (64 barras de 0 a 100) que o iOS e o WhatsApp Web exigem na figurinha com áudio.
+export async function getAudioInfo(audioBuffer) {
+  const inputPath = path.resolve(TEMP_DIR, getRandomName("bin"));
+  try {
+    await fs.promises.writeFile(inputPath, audioBuffer);
+    const { stdout } = await runFile("ffmpeg", [
+      "-v", "error", "-i", inputPath, "-ac", "1", "-ar", "8000", "-f", "f32le", "-",
+    ], { encoding: "buffer", maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+    const total = Math.floor(stdout.length / 4);
+    if (!total) return {};
+    const blockSize = Math.max(1, Math.floor(total / 64));
+    const bars = Array.from({ length: 64 }, (_, bar) => {
+      let sum = 0;
+      for (let i = bar * blockSize; i < Math.min((bar + 1) * blockSize, total); i++) {
+        sum += Math.abs(stdout.readFloatLE(i * 4));
       }
+      return sum / blockSize;
     });
-  });
+    const loudest = Math.max(...bars) || 1;
+    return {
+      seconds: Math.max(1, Math.round(total / 8000)),
+      waveform: new Uint8Array(bars.map((value) => Math.floor((value / loudest) * 100))),
+    };
+  } finally {
+    removeFileIfExists(inputPath);
+  }
 }
 
 export async function getImageBuffer(url, options = {}) {
@@ -538,17 +691,6 @@ export function isAtLeastMinutesInPast(timestamp, minimumMinutes = 5) {
   return diffInMinutes >= minimumMinutes;
 }
 
-export function getLastTimestampCreds() {
-  const credsJson = JSON.parse(
-    fs.readFileSync(
-      path.resolve(ASSETS_DIR, "auth", "baileys", "creds.json"),
-      "utf-8",
-    ),
-  );
-
-  return credsJson.lastAccountSyncTimestamp;
-}
-
 export function extractUserLid(data) {
   if (typeof data === "string") {
     try {
@@ -578,10 +720,6 @@ export function hasDirectMedia(webMessage, context) {
     webMessage?.message?.viewOnceMessageV2?.message?.[`${context}Message`]
   );
 }
-
-export const GROUP_PARTICIPANT_ADD = 27;
-export const GROUP_PARTICIPANT_LEAVE = 32;
-export const isAddOrLeave = [GROUP_PARTICIPANT_ADD, GROUP_PARTICIPANT_LEAVE];
 
 export const CODE_FENCE_LANGUAGES =
   "javascript|js|jsx|typescript|ts|tsx|bash|sh|shell|zsh|json|jsonc|yaml|yml|toml|xml|html|css|scss|go|golang|python|py|ruby|rb|php|java|kotlin|kt|rust|rs|c|cpp|csharp|cs|swift|dart|sql|graphql|md|markdown|diff|dockerfile|docker|powershell|ps1|cmd|bat|ini|env|text|txt|plaintext|vue|svelte|lua|r|perl|scala|nginx|makefile|proto|protobuf|nodejs|node";
@@ -616,3 +754,9 @@ export function removeUnsolicitedFollowUps(text) {
     .join("\n")
     .trim();
 }
+
+// Compatibilidade com o código do MartinsBot
+export const baileysIs = hasMessageContent;
+export const GROUP_PARTICIPANT_ADD = 27;
+export const GROUP_PARTICIPANT_LEAVE = 32;
+export const isAddOrLeave = [GROUP_PARTICIPANT_ADD, GROUP_PARTICIPANT_LEAVE];

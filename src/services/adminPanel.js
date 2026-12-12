@@ -49,6 +49,9 @@ const restrictions = [
   ['status', 'Status de grupo', 'anti-status-grupo', '⚠️ Quem marcar status no grupo é banido do grupo na hora e a mensagem é apagada.'],
   ['lottie', 'Lottie stickers', 'anti-lottieSticker', '⚠️ Atenção: não encontrei no código a ação dessa proteção, ela só liga/desliga o estado e não apaga nem bane sozinha.'],
   ['photo', 'Spam de foto', null, '⚠️ Quem repetir a mesma foto várias vezes em sequência é banido do grupo na hora e as mensagens são apagadas.'],
+  ['stickeraudio', 'Figurinha com áudio', 'anti-sticker-audio', '⚠️ A figurinha com áudio é apagada na hora, mas o membro não é banido.'],
+  ['gemidao', 'Gemidão', 'anti-gemidao', '⚠️ A figurinha com áudio de gemidão cadastrado é apagada na hora, mas o membro não é banido. Precisa do sonik/fpcalc instalados no PC do bot.'],
+  ['stealth', 'Mensagem invisível', 'anti-stealth', '⚠️ Atenção: a defesa está pronta, mas a Baileys não avisa o bot quando chega mensagem invisível, então por enquanto ela só liga/desliga o estado.'],
 ];
 const banner = path.join(ASSETS_DIR, 'images', 'takeshi-bot.png');
 const size = 7;

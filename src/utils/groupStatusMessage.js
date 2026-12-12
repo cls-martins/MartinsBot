@@ -1,11 +1,3 @@
-/*
-O arquivo groupStatusMessage.js fornece funções para detectar e lidar com mensagens de status de grupo no WhatsApp, utilizando a biblioteca Baileys.
- Ele permite verificar se uma mensagem contém informações de status de grupo, como alterações de membros, configurações do grupo ou outras notificações relacionadas ao grupo.
- - Contém funções para verificar flags de status de grupo, extrair variantes de conteúdo da mensagem e determinar se uma mensagem é uma mensagem de status de grupo.
- - As funções são projetadas para lidar com mensagens aninhadas e estruturas complexas, garantindo que todas as variantes de conteúdo sejam verificadas para a presença de informações de status de grupo.
- Por fim , o módulo fornece uma maneira de identificar mensagens de status de grupo, permitindo que o bot tome decisões apropriadas com base no contexto da mensagem.
-*/
-
 const MAX_MESSAGE_UNWRAP_DEPTH = 5;
 const MAX_FLAG_SCAN_DEPTH = 8;
 
@@ -94,7 +86,10 @@ export function hasGroupStatusFlag(
       return true;
     }
 
-    if (key === "statusAttributions" && hasGroupStatusAttribution(childValue)) {
+    if (
+      key === "statusAttributions" &&
+      hasGroupStatusAttribution(childValue)
+    ) {
       return true;
     }
 
@@ -143,7 +138,44 @@ export function getCurrentMessageContentVariants(
 }
 
 export function hasGroupStatusMessage(webMessage) {
-  return getCurrentMessageContentVariants(webMessage?.message).some((message) =>
-    hasGroupStatusFlag(message),
+  return getCurrentMessageContentVariants(webMessage?.message).some(
+    (message) => hasGroupStatusFlag(message),
   );
+}
+
+/**
+ * Status postado no grupo chega como stanza `<status>` de topo (from=grupo,
+ * participant=autor, `<enc type="skmsg">`), que a zapo 1.12 não roteia nem
+ * decifra: vira `debug_unhandled_stanza` com `unhandled.status`. A chegada já
+ * basta para o anti-status-grupo, então vira um evento de mensagem com
+ * `groupStatusMessageV2` sem conteúdo. `edit` marca edição (1) e exclusão do
+ * status (7 autor, 8 admin): não é status novo e não pode banir quem apagou.
+ * shortcut: o conteúdo não é decifrado; se a zapo passar a emitir `<status>`
+ * como `message`, remover isto.
+ */
+export function toGroupStatusEvent(event) {
+  const attrs = event?.rawNode?.attrs ?? {};
+
+  if (
+    event?.reason !== "unhandled.status" ||
+    !attrs.from?.endsWith("@g.us") ||
+    !attrs.participant ||
+    !attrs.id ||
+    attrs.edit
+  ) {
+    return null;
+  }
+
+  return {
+    key: {
+      remoteJid: attrs.from,
+      id: attrs.id,
+      fromMe: false,
+      participant: attrs.participant,
+      participantAlt: attrs.participant_pn ?? attrs.participant_lid,
+    },
+    message: { groupStatusMessageV2: { message: {} } },
+    pushName: attrs.notify,
+    timestampSeconds: Number(attrs.t) || undefined,
+  };
 }

@@ -7,7 +7,6 @@ Ele também é responsável por carregar os comandos e as configurações do bot
 */
 
 import { connect } from "./connection.js";
-import { load } from "./loader.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
 import {
   bannerLog,
@@ -57,9 +56,7 @@ async function startBot() {
       );
     }
 
-    const socket = await connect();
-
-    load(socket);
+    await connect();
 
     setInterval(() => {
       const currentStats = badMacHandler.getStats();

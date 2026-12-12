@@ -1,13 +1,14 @@
 /**
  * Serviços para processar figurinhas (stickers) no ffmpeg.
  *
+ * @author MRX
  */
 import { exec } from "child_process";
 import webp from "node-webpmux";
 import fs from "node:fs";
 import path from "node:path";
 import { BOT_EMOJI, BOT_NAME, TEMP_DIR } from "../config.js";
-import { getRandomName, getRandomNumber, getUserName } from "../utils/index.js";
+import { getRandomName, getRandomNumber, getUserName, removeFileIfExists } from "../utils/index.js";
 
 export async function addStickerMetadata(media, metadata) {
   const tmpFileIn = getRandomName("webp");
@@ -57,7 +58,7 @@ export async function processStaticSticker(inputPath, metadata) {
   return new Promise((resolve, reject) => {
     const tempOutputPath = path.resolve(TEMP_DIR, getRandomName("webp"));
 
-    // CORRIGIDO: Removido o padding e aspect ratio para esticar sem bordas
+    // Estica sem bordas (decisão do MartinsBot, sem padding)
     const cmd = `ffmpeg -i "${inputPath}" -vf "scale=512:512" -f webp -quality 90 "${tempOutputPath}"`;
 
     exec(cmd, async (error, _, stderr) => {
@@ -119,11 +120,18 @@ export async function processAnimatedSticker(inputPath, metadata) {
   }
 }
 
-export async function processAnimatedGifToSticker(inputPath, metadata) {
+export async function processAnimatedGifToSticker(
+  inputPath,
+  metadata,
+  { fps = 15, size = 350, outputSize = size } = {},
+) {
   return new Promise((resolve, reject) => {
     const tempOutputPath = path.resolve(TEMP_DIR, getRandomName("webp"));
 
-    const cmd = `ffmpeg -y -i "${inputPath}" -vf "scale=350:350,fps=15" -c:v libwebp -loop 0 -quality 8 -compression_level 6 -method 6 -preset picture -an -f webp "${tempOutputPath}"`;
+    const filter = outputSize === size
+      ? `scale=${size}:${size},fps=${fps}`
+      : `fps=${fps},scale=${size}:${size},scale=${outputSize}:${outputSize}`;
+    const cmd = `ffmpeg -y -i "${inputPath}" -vf "${filter}" -c:v libwebp -loop 0 -quality 8 -compression_level 6 -method 6 -preset picture -an -f webp "${tempOutputPath}"`;
 
     exec(cmd, async (error, _, stderr) => {
       try {
@@ -136,16 +144,11 @@ export async function processAnimatedGifToSticker(inputPath, metadata) {
         const processedBuffer = await fs.promises.readFile(tempOutputPath);
         const finalPath = await addStickerMetadata(processedBuffer, metadata);
 
-        if (fs.existsSync(tempOutputPath)) {
-          fs.unlinkSync(tempOutputPath);
-        }
-
         resolve(finalPath);
       } catch (error) {
-        if (fs.existsSync(tempOutputPath)) {
-          fs.unlinkSync(tempOutputPath);
-        }
         reject(error);
+      } finally {
+        removeFileIfExists(tempOutputPath);
       }
     });
   });
@@ -184,7 +187,7 @@ export async function createSticker(paramsHandler) {
 
           if (attempt === 3) {
             throw new Error(
-              `Falha ao enviar figurinha. Caso tenha sido visualização única, o bot não tem mais capacidade de ler visualização única`,
+              `Falha ao baixar imagem após 3 tentativas: ${downloadError.message}`,
             );
           }
 
@@ -193,7 +196,6 @@ export async function createSticker(paramsHandler) {
       }
 
       await new Promise((resolve, reject) => {
-        // CORRIGIDO: Força escala exata 512x512 esticando a foto e sem adicionar bordas
         const cmd = `ffmpeg -i "${inputPath}" -vf "scale=512:512" -f webp -quality 90 "${outputTempPath}"`;
 
         exec(cmd, (error, _, stderr) => {
@@ -218,7 +220,7 @@ export async function createSticker(paramsHandler) {
 
           if (attempt === 3) {
             throw new Error(
-              `Falha ao enviar figurinha. Caso tenha sido visualização única, o bot não tem mais capacidade de ler visualização única`,
+              `Falha ao baixar vídeo após 3 tentativas. Problema de conexão com WhatsApp.`,
             );
           }
 
@@ -281,7 +283,7 @@ export async function createSticker(paramsHandler) {
 
         if (attempt === 3) {
           throw new Error(
-            `Falha ao enviar figurinha. Caso tenha sido visualização única, o bot não tem mais capacidade de ler visualização única.`,
+            `Falha ao enviar figurinha após 3 tentativas: ${stickerError.message}`,
           );
         }
 
@@ -329,22 +331,20 @@ export async function createSticker(paramsHandler) {
 export async function processAutoSticker(paramsHandler) {
   const { isImage, isVideo, sendSuccessReact, webMessage } = paramsHandler;
 
-  List_or_Image: {
-    const isDirectImage = !!webMessage?.message?.imageMessage;
-    const isDirectVideo = !!webMessage?.message?.videoMessage;
+  const isDirectImage = !!webMessage?.message?.imageMessage;
+  const isDirectVideo = !!webMessage?.message?.videoMessage;
 
-    if (!isDirectImage && !isDirectVideo) {
-      return false;
-    }
+  if (!isDirectImage && !isDirectVideo) {
+    return false;
+  }
 
-    try {
-      await createSticker(paramsHandler);
-      await sendSuccessReact();
+  try {
+    await createSticker(paramsHandler);
+    await sendSuccessReact();
 
-      return true;
-    } catch (error) {
-      console.error("Erro no processamento automático de sticker:", error);
-      return false;
-    }
+    return true;
+  } catch (error) {
+    console.error("Erro no processamento automático de sticker:", error);
+    return false;
   }
 }

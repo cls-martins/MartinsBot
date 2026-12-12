@@ -84,7 +84,15 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     }
   }
 
-  if (activeGroup && isActiveAutoStickerGroup(remoteJid)) {
+  // Auto-sticker não atropela o comando de figurinha com áudio.
+  const isSoundStickerCommand = [
+    "stickeraudio",
+    "figaudio",
+    "figurinhaaudio",
+    "soundsticker",
+  ].includes(commandName);
+
+  if (activeGroup && isActiveAutoStickerGroup(remoteJid) && !isSoundStickerCommand) {
     const processed = await processAutoSticker(paramsHandler);
 
     if (processed) {

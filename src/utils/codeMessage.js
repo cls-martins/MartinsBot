@@ -1,11 +1,5 @@
-/*
-O arquivo codeMessage.js fornece funções para criar e enviar mensagens de código formatadas para o WhatsApp, utilizando a biblioteca Baileys.
- Ele permite a construção de mensagens ricas com destaque de sintaxe para diferentes linguagens de programação, além de suportar mensagens de texto simples.
- - Contém funções para construir submensagens de texto e código, criar respostas ricas, enviar mensagens ricas e lidar com metadados do bot.
-*/
-
-import { generateWAMessageFromContent, proto } from "baileys";
 import { randomBytes } from "node:crypto";
+import { proto } from "baileys";
 
 const META_AI_BOT_JID = "867051314767696@bot";
 const META_AI_BOT_NAME = "Meta AI";
@@ -121,8 +115,8 @@ export async function sendRichResponseMessage(
   richResponse,
   quoted,
 ) {
-  const rich = applyForwardedMetaAiContext(richResponse, remoteJid);
-  const payload = proto.Message.fromObject({
+  const rich = applyForwardedMetaAiContext(richResponse, remoteJid, quoted);
+  const payload = new proto.Message({
     botForwardedMessage: {
       message: {
         richResponseMessage: rich,
@@ -130,16 +124,13 @@ export async function sendRichResponseMessage(
     },
     messageContextInfo: {
       messageSecret: randomBytes(32),
-      botMetadata: buildBotMetadata(["RICH_RESPONSE_CODE"]),
+      botMetadata: buildBotMetadata([
+        proto.BotCapabilityMetadata.BotCapabilityType.RICH_RESPONSE_CODE,
+      ]),
     },
   });
-  const waMessage = generateWAMessageFromContent(remoteJid, payload, {
-    quoted: quoted ? JSON.parse(JSON.stringify(quoted)) : undefined,
-  });
 
-  return socket.relayMessage(remoteJid, waMessage.message, {
-    messageId: waMessage.key.id,
-  });
+  return socket.relayMessage(remoteJid, payload);
 }
 
 function getHighlightType(token) {
@@ -202,8 +193,9 @@ function mapHighlightTypeToUnified(highlightType) {
 function buildBotMetadata(extraCapabilities = []) {
   return {
     modelMetadata: {
-      modelType: "LLAMA_PROD",
-      premiumModelStatus: "AVAILABLE",
+      modelType: proto.BotModelMetadata.ModelType.LLAMA_PROD,
+      premiumModelStatus:
+        proto.BotModelMetadata.PremiumModelStatus.AVAILABLE,
     },
     botAgeCollectionMetadata: {},
     botResponseId: buildResponseId("bot-code"),
@@ -213,20 +205,33 @@ function buildBotMetadata(extraCapabilities = []) {
     botInfrastructureDiagnostics: {},
     capabilityMetadata: {
       capabilities: [
-        "RICH_RESPONSE_STRUCTURED_RESPONSE",
-        "RICH_RESPONSE_UNIFIED_RESPONSE",
-        "RICH_RESPONSE_UNIFIED_TEXT_COMPONENT",
-        "SESSION_TRANSPARENCY_SYSTEM_MESSAGE",
+        proto.BotCapabilityMetadata.BotCapabilityType
+          .RICH_RESPONSE_STRUCTURED_RESPONSE,
+        proto.BotCapabilityMetadata.BotCapabilityType
+          .RICH_RESPONSE_UNIFIED_RESPONSE,
+        proto.BotCapabilityMetadata.BotCapabilityType
+          .RICH_RESPONSE_UNIFIED_TEXT_COMPONENT,
+        proto.BotCapabilityMetadata.BotCapabilityType
+          .SESSION_TRANSPARENCY_SYSTEM_MESSAGE,
         ...extraCapabilities,
       ],
     },
   };
 }
 
-function applyForwardedMetaAiContext(richResponse, remoteJid) {
+function applyForwardedMetaAiContext(richResponse, remoteJid, quoted) {
+  const quoteContext = quoted
+    ? {
+        stanzaId: quoted.key?.id,
+        participant: quoted.key?.participant || quoted.key?.remoteJid,
+        quotedMessage: quoted.message,
+      }
+    : {};
+
   return {
     ...richResponse,
     contextInfo: {
+      ...quoteContext,
       isForwarded: true,
       forwardingScore: 1,
       forwardOrigin: FORWARD_ORIGIN_META_AI,
@@ -250,5 +255,5 @@ function buildResponseId(prefix) {
 }
 
 function encodeUnifiedResponseData(value) {
-  return Buffer.from(JSON.stringify(value)).toString("base64");
+  return Buffer.from(JSON.stringify(value));
 }
