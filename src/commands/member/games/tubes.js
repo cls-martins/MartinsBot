@@ -18,15 +18,8 @@ export default {
 
     await sendButtons({
       text: "🧪 *Tubes*\n\nOrganize as cores nos tubos! Toque em *Jogar no WhatsApp* para abrir o jogo.",
-      footer: "Takeshi Bot • Games",
+      footer: "MartinsBot • Games",
       interactiveButtons: [
-        {
-          name: "quick_reply",
-          buttonParamsJson: {
-            display_text: "🧪",
-            id: "🧪",
-          },
-        },
         {
           name: "open_webview",
           buttonParamsJson: {
@@ -39,7 +32,6 @@ export default {
           },
         },
       ],
-      viewOnce: true,
     });
   },
 };

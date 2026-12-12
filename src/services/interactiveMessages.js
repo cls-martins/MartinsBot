@@ -110,7 +110,7 @@ function buildNativeFlowButtonsMessage(content) {
 
   return {
     payload: { interactiveMessage },
-    viewOnce: content.viewOnce ?? true,
+    viewOnce: !!content.viewOnce,
   };
 }
 
@@ -137,7 +137,7 @@ function buildInteractiveButtonsMessage(content) {
 
   return {
     payload: { interactiveMessage },
-    viewOnce: content.viewOnce ?? true,
+    viewOnce: !!content.viewOnce,
   };
 }
 
@@ -203,7 +203,7 @@ function buildNativeFlowListMessage(content) {
 
   return {
     payload: { interactiveMessage },
-    viewOnce: content.viewOnce ?? true,
+    viewOnce: !!content.viewOnce,
   };
 }
 

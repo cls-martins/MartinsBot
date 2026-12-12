@@ -225,6 +225,9 @@ export async function handleAdminPanel(ctx) {
       text: `*${title}*\n\n${body}\n\nFuncionalidades de adm`,
       footer: 'MartinsBot | Administração',
       mentions: allMentions,
+      // Sem viewOnce: com ele os botões ficam invisíveis/incompatíveis
+      // para os outros membros do grupo.
+      viewOnce: false,
     };
     if (rows.length <= 3) {
       payload.interactiveButtons = rows.map(r => ({name:'quick_reply', buttonParamsJson:JSON.stringify({display_text:r.title,id:cmd(r.route)})}));
@@ -255,15 +258,6 @@ export async function handleAdminPanel(ctx) {
 
   if (action === 'inicio') {
     const result = await screen('GERENCIAMENTO DO GRUPO', `${roleLine}\n\nBoas-vindas: ${status(messageState(group,'welcome'))}\nSaída: ${status(messageState(group,'exit'))}\nProteções: ${restrictions.filter(r=>antiState(group,r)).length}/${restrictions.length}\nMutados: ${muted(group).length}\nAdvertidos: ${warned(group).length}`, [option('Boas-vindas','welcome'),option('Mensagens de saída','exit'),option('Sistemas anti','anti 0'),option('Membros mutados','mutados 0'),option('Advertências','warns 0')], true);
-    // Mensagem normal em texto depois do painel, visível para todo
-    // mundo: explica que os comandos feitos no painel não aparecem
-    // como mensagem normal para os outros membros, e que o aviso
-    // de atualizar o WhatsApp pode ser ignorado.
-    try {
-      await sendReply('Aviso:\n\n Os comandos feitos neste painel não são visíveis para os outros membros como mensagem normal.\n\nIgnore a mensagem pedindo para atualizar o WhatsApp.', adminJids);
-    } catch (e) {
-      console.warn('[PAINEL] Não consegui enviar o aviso depois do painel:', e.message);
-    }
     return result;
   }
 
