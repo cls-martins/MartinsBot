@@ -38,7 +38,10 @@ export function getAudioStickerAudio(message) {
  * se precisar de mais, criar cache próprio.
  */
 export function rememberAudioSticker(chatJid, id, message) {
-  const audio = getAudioStickerAudio(extractMessageContent(message) || message);
+  const audio =
+    getAudioStickerAudio(message) ??
+    getAudioStickerAudio(message?.audioStickerMessage?.message) ??
+    getAudioStickerAudio(extractMessageContent(message) || message);
 
   if (audio) {
     rememberViewOnceMessage({ chatJid, id, type: CACHE_TYPE, content: audio });
