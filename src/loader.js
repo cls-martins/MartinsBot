@@ -37,6 +37,9 @@ function captureViewOnce(socket, event) {
   if (!found) {
     // A Baileys só marca key.isViewOnce e não entrega o corpo. O celular
     // ainda tem a mídia: pede o reenvio para o cache do revelar.
+    if (event.key?.isViewOnce && typeof socket?.requestPlaceholderResend !== "function") {
+      errorLog(`[!revelar] visu única sem corpo e sem como pedir reenvio chat=${event.key?.remoteJid}`);
+    }
     if (event.key?.isViewOnce && typeof socket?.requestPlaceholderResend === "function") {
       socket.requestPlaceholderResend(event.key, { key: event.key }).catch((error) => {
         errorLog(`[!revelar] pedido de reenvio falhou: ${error.message}`);
@@ -55,9 +58,6 @@ function captureViewOnce(socket, event) {
     content,
     messageKey: event.key,
   });
-  infoLog(
-    `[!revelar] recebida tipo=${type} mediaKey=${content.mediaKey ? "sim" : "nao"} directPath=${content.directPath ? "sim" : "nao"} url=${content.url ? "sim" : "nao"} chat=${event.key?.remoteJid}`,
-  );
 
   if (
     type === "extendedTextMessage" ||
@@ -70,11 +70,7 @@ function captureViewOnce(socket, event) {
 
   const pending = socket
     .updateMediaMessage({ key: event.key, message: event.message })
-    .then(() => {
-      infoLog(
-        `[!revelar] mídia recuperada tipo=${type} directPath=${content.directPath ? "sim" : "nao"}`,
-      );
-    })
+    .then(() => {})
     .catch((error) => {
       errorLog(`[!revelar] não consegui recuperar a mídia: ${error.message}`);
     });
