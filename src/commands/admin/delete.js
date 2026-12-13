@@ -6,7 +6,7 @@ import { getQuotedPaymentContext } from "../../utils/paymentMessage.js";
 export default {
   name: "delete",
   description: "Excluo mensagens",
-  commands: ["delete", "d", "apagar", "apaga", "del", "deletar"],
+  commands: ["delete", "d", "apagar", "apaga", "del", "deletar", "delete-msg"],
   usage: `${PREFIX}delete (mencione uma mensagem)`,
   /**
    * @param {CommandHandleProps} props
