@@ -10,7 +10,7 @@ import { WarningError } from "../../errors/index.js";
 
 // Endereço do Ollama local e modelo usado
 const OLLAMA_URL = "http://127.0.0.1:11434/api/chat";
-const MODELO = "llama3.2:3b";
+const MODELO = "llama3.1";
 
 // Conhecimento do bot: lê os comandos que existem de verdade no repo
 function conhecimentoDoBot() {
@@ -23,12 +23,12 @@ function conhecimentoDoBot() {
         const texto = fs.readFileSync(caminho, "utf8");
         const nome = texto.match(/name:\s*["']([^"']+)["']/)?.[1];
         const descricao = texto.match(/description:\s*["'`]([^"'`]+)["'`]/)?.[1];
-        if (nome) comandos.push(`${PREFIX}${nome}`);
+        if (nome) comandos.push(`${PREFIX}${nome}${descricao ? ` - ${descricao}` : ""}`);
       }
     }
   };
   try { andar(COMMANDS_DIR); } catch {}
-  return comandos.sort().join(", ");
+  return comandos.sort().join("\n");
 }
 
 // Regras e conhecimento da IA no grupo
@@ -82,7 +82,7 @@ export default {
           model: MODELO,
           stream: false,
           keep_alive: "30m",
-          options: { num_predict: 200, num_ctx: 4096 },
+          options: { num_predict: 200, num_ctx: 8192 },
           messages: [
             { role: "system", content: REGRAS },
             { role: "user", content: `Quem pergunta é ${webMessage?.pushName || "um membro"} (@${String(userLid).split("@")[0]}). Chame essa pessoa exatamente por esse nome, nunca invente outro nome. Pergunta: ${pergunta}` },
