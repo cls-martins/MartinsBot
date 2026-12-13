@@ -53,7 +53,7 @@ const esperaPorPessoa = new Map();
 export default {
   name: "ia",
   description: "Conversa com a IA local do bot, sem custo e sem limite de token",
-  commands: ["ia", "gpt", "perguntar"],
+  commands: ["ia", "qs", "gpt", "perguntar"],
   usage: `${PREFIX}ia <pergunta>`,
   /**
    * @param {CommandHandleProps} props
