@@ -57,14 +57,18 @@ export async function messageHandler(socket, webMessage) {
         ? getQuotedAudioSticker(webMessage, remoteJid)
         : undefined);
 
+    // Anti-gemidão analisa figurinha com áudio e áudio comum cadastrado.
+    // Anti-sticker-audio continua só pra figurinha.
+    const audioParaGemidao = audioInicial ?? conteudoInicial?.audioMessage;
+
     const ehGemidao =
-      !!audioInicial &&
+      !!audioParaGemidao &&
       !!antiGroups[remoteJid]?.["anti-gemidao"] &&
-      (await isGemidao(audioInicial));
+      (await isGemidao(audioParaGemidao));
 
     if (
-      audioInicial &&
-      (antiGroups[remoteJid]?.["anti-sticker-audio"] || ehGemidao)
+      (audioInicial && antiGroups[remoteJid]?.["anti-sticker-audio"]) ||
+      ehGemidao
     ) {
       await socket.sendMessage(remoteJid, {
         delete: { remoteJid, fromMe, id: messageId, participant: userLid },
