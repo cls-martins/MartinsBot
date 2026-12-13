@@ -417,7 +417,8 @@ export async function handleAdminPanel(ctx) {
       return screen(isMute?'MEMBROS MUTADOS':'ADVERTÊNCIAS',`${roleLine}\n\nTotal: 0\n\nNenhum registro neste grupo.`,[home]);
     }
     const p = paginate(records.map(([jid,count])=>option(`${nameOf(jid)} | ${count===null?'mutado':count}${isMute?'/8':`/${getWarnLimit(group)}`}`,`${isMute?'mute-info':'warn-info'} ${jid}`,isMute?'Mensagens apagadas':'Advertências válidas')),Number(target||0),action);
-    return screen(isMute?'MEMBROS MUTADOS':'ADVERTÊNCIAS',`${roleLine}\n\nTotal: ${records.length}\nPágina ${p.current+1}/${p.max+1}\n${isMute?'Para mutar, use o comando mute existente.':'Para advertir, use o comando warn existente.'}`,p.rows,false,records.map(([jid])=>jid));
+    const lista = p.rows.filter(r=>r.route.startsWith(isMute?'mute-info':'warn-info')).map(r=>{ const jid=r.route.split(' ')[1]; return `┠ ${tag(jid)}`; }).join('\n');
+    return screen(isMute?'MEMBROS MUTADOS':'ADVERTÊNCIAS',`${roleLine}\n\nTotal: ${records.length}\nPágina ${p.current+1}/${p.max+1}\n${lista}\n\n${isMute?'Para mutar, use o comando mute existente.':'Para advertir, use o comando warn existente.'}`,p.rows,false,records.map(([jid])=>jid));
   }
 
   if (['mute-info','mute-remover','warn-info','warn-remover'].includes(action)) {
