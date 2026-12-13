@@ -127,6 +127,8 @@ async function askPhoneNumber() {
   return onlyNumbers(phoneNumber);
 }
 
+let reconnectAttempts = 0;
+
 export async function connect() {
   const auth = await createAuthState();
   const { version } = await fetchLatestBaileysVersion();
@@ -186,6 +188,7 @@ export async function connect() {
     }
 
     if (update.connection === "open") {
+      reconnectAttempts = 0;
       clearScreenWithBanner();
       successLog("✅ Bot iniciado com sucesso!");
       successLog("Fui conectado com sucesso!");
@@ -208,7 +211,22 @@ O prefixo padrão definido no config.js é ${PREFIX}`,
         `Desconexão fatal (${statusCode}). Não vou tentar reconectar automaticamente.`,
       );
       await socket.destroy().catch(() => {});
+      return;
     }
+
+    // Queda comum (restartRequired, timeout, rede): reconecta sozinho.
+    // Sem isso o processo fica vivo mas o bot morto até reiniciar na mão.
+    reconnectAttempts += 1;
+    const waitMs = Math.min(30000, 3000 * reconnectAttempts);
+    warningLog(
+      `Conexão caiu (${statusCode ?? "sem código"}). Reconectando em ${Math.round(waitMs / 1000)}s (tentativa ${reconnectAttempts})...`,
+    );
+    await socket.destroy().catch(() => {});
+    setTimeout(() => {
+      connect().catch((error) =>
+        errorLog(`Falha ao reconectar: ${error.message}`),
+      );
+    }, waitMs);
   });
 
   load(socket);
