@@ -43,6 +43,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}pixel
 ┠ ${prefix}sepia
 ┠ ${prefix}girar
+┠ ${prefix}blur
 ┃
 ┗════─「⚜️」─════`;
 }

@@ -34,6 +34,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}fofoca
 ┠ ${prefix}ranking
 ┠ ${prefix}fakechat
+┠ ${prefix}forca
 ┃
 ┗═══─「⚜️」─═══
 
@@ -44,6 +45,8 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}ppt
 ┠ ${prefix}cbm
 ┠ ${prefix}buckshot
+┠ ${prefix}tubes
+┠ ${prefix}vod
 ┃
 ┗═══─「⚜️」─═══
 
@@ -60,6 +63,8 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}morder
 ┠ ${prefix}carinho
 ┠ ${prefix}ignorar
+┠ ${prefix}flor
+┠ ${prefix}tapa
 ┃
 ┗═══─「⚜️」─═══`;
 }

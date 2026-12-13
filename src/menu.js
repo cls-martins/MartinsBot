@@ -29,6 +29,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}sticker-audio
 ┠ ${prefix}rename
 ┠ ${prefix}toimg
+┠ ${prefix}tomp3
 ┃
 ┗═══─「⚜️」─═══
 
@@ -52,6 +53,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}frase
 ┠ ${prefix}conselho
 ┠ ${prefix}falar
+┠ ${prefix}ia
 ┃
 ┗═══─「⚜️」─═══
 
