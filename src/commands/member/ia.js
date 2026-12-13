@@ -23,12 +23,12 @@ function conhecimentoDoBot() {
         const texto = fs.readFileSync(caminho, "utf8");
         const nome = texto.match(/name:\s*["']([^"']+)["']/)?.[1];
         const descricao = texto.match(/description:\s*["'`]([^"'`]+)["'`]/)?.[1];
-        if (nome) comandos.push(`${PREFIX}${nome}${descricao ? ` - ${descricao}` : ""}`);
+        if (nome) comandos.push(`${PREFIX}${nome}`);
       }
     }
   };
   try { andar(COMMANDS_DIR); } catch {}
-  return comandos.sort().join("\n");
+  return comandos.sort().join(", ");
 }
 
 // Regras e conhecimento da IA no grupo
@@ -82,7 +82,7 @@ export default {
           model: MODELO,
           stream: false,
           keep_alive: "30m",
-          options: { num_predict: 200 },
+          options: { num_predict: 200, num_ctx: 4096 },
           messages: [
             { role: "system", content: REGRAS },
             { role: "user", content: `Quem pergunta é ${webMessage?.pushName || "um membro"} (@${String(userLid).split("@")[0]}). Trate essa pessoa pelo nome. Pergunta: ${pergunta}` },
