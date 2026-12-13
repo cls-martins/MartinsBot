@@ -45,7 +45,9 @@ const regras = () =>
   "Se perguntarem como adicionar você ou o bot a um grupo, fale que o bot é pago,e é só enviar uma mensagem no PV do número do bot que o dono responde. " +
   "Não forneça nada criminoso. " +
   "Se não souber, diga que não sabe e nunca invente respostas, comando, limite ou função. " +
-  "Se não tiver acesso a algo, diga que não tem acesso.";
+  "Se não tiver acesso a algo, diga que não tem acesso. " +
+  "Responda tudo em uma única mensagem: nunca diga aguarde, já envio ou que vai mandar depois, porque você só envia uma mensagem. " +
+  "Se pedirem letra de música e você não souber qual é a música ou a banda, peça um trecho da letra ou o nome do artista em vez de inventar.";
 
 // Espera mínima entre usos da mesma pessoa, pra não travar o PC
 const esperaPorPessoa = new Map();
@@ -88,7 +90,7 @@ export default {
           model: MODELO,
           stream: false,
           keep_alive: "30m",
-          options: { num_predict: 200, num_ctx: 8192 },
+          options: { num_predict: 700, num_ctx: 8192 },
           messages: [
             { role: "system", content: regras() },
             { role: "user", content: `Quem pergunta é ${webMessage?.pushName || "um membro"} (@${String(userLid).split("@")[0]}). Chame essa pessoa exatamente por esse nome, nunca invente outro nome. Pergunta: ${pergunta}` },
