@@ -38,7 +38,7 @@ const REGRAS =
   "O prefixo dos comandos é " + PREFIX + " e o comando !info <comando> explica qualquer comando. " +
   "Se perguntarem como adicionar você ou o bot a um grupo, responda que é só enviar uma mensagem no PV do número do bot pedindo para adicionar, que o dono coloca no grupo. " +
   "Não forneça nada criminoso. " +
-  "Se não souber, diga que não sabe. Nunca invente comando que não esteja na lista.\n\n" +
+  "Se não souber, diga que não sabe. Nunca invente comando, limite ou função que não esteja na lista. O bot não tem limite de mensagens por dia. Se não estiver na lista, diga que não existe.\n\n" +
   "Comandos que existem no bot:\n" + conhecimentoDoBot();
 
 // Espera mínima entre usos da mesma pessoa, pra não travar o PC
