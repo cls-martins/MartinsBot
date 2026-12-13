@@ -12,20 +12,23 @@ export default {
   description:
     "Cadastra o áudio da figurinha respondida como gemidão conhecido do anti-gemidão.",
   commands: ["cadastrar-gemidao", "cadastrargemidao"],
-  usage: `${PREFIX}cadastrar-gemidao (responda a figurinha com áudio)`,
+  usage: `${PREFIX}cadastrar-gemidao (responda a figurinha com áudio ou um áudio)`,
   handle: async ({ webMessage, remoteJid, sendSuccessReply, sendWaitReact }) => {
-    const audio = getQuotedAudioSticker(webMessage, remoteJid);
+    const quoted =
+      webMessage?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+    const audio =
+      getQuotedAudioSticker(webMessage, remoteJid) ?? quoted?.audioMessage;
 
     if (!audio) {
       throw new InvalidParameterError(
-        "Responda a uma figurinha com áudio que chegou com o bot ligado.",
+        "Responda a uma figurinha com áudio ou a um áudio comum.",
       );
     }
 
     await sendWaitReact();
     await registerGemidao(audio);
     await sendSuccessReply(
-      "Gemidão cadastrado. O anti-gemidão reconhece essa figurinha das próximas vezes.",
+      "Gemidão cadastrado. O anti-gemidão reconhece esse áudio das próximas vezes.",
     );
   },
 };
