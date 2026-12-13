@@ -10,7 +10,7 @@ import {
 export default {
   name: "ncasar",
   description: "Ativa ou desativa a proteção pessoal contra casamentos",
-  commands: ["ncasar", "bloquearcasar", "solteiro"],
+  commands: ["ncasar", "bloquearcasar", "solteiro", "não-casar", "nao-casar"],
   usage: `${PREFIX}ncasar`,
   handle: async ({
     sendSuccessReply,
