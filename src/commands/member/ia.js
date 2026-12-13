@@ -48,7 +48,7 @@ export default {
     let resposta;
     try {
       const controle = new AbortController();
-      const limite = setTimeout(() => controle.abort(), 120000);
+      const limite = setTimeout(() => controle.abort(), 300000);
 
       const retorno = await fetch(OLLAMA_URL, {
         method: "POST",
@@ -57,6 +57,8 @@ export default {
         body: JSON.stringify({
           model: MODELO,
           stream: false,
+          keep_alive: "30m",
+          options: { num_predict: 400 },
           messages: [
             { role: "system", content: REGRAS },
             { role: "user", content: pergunta },
