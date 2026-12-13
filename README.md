@@ -131,7 +131,7 @@ yt-dlp --version
 
 > Base atualizada pra 9.1 (Baileys 7.2, Node 26): a sessão migra sozinha dos arquivos antigos pra SQLite (`assets/auth/baileys/state.sqlite`) no primeiro `npm start`. Comandos novos locais, sem API: `!tomp3`, efeitos de imagem (`!blur`, `!contraste`, `!espelhar`, `!gray`, `!pixel`, `!girar`, `!inverter`, `!sepia`, `!colorido`) e as proteções `anti-sticker-audio`/`anti-gemidao` no painel.
 
-**IA local (opcional):** o comando `!ia` usa um modelo rodando no próprio PC pelo Ollama, sem API paga e sem limite de token. O modelo não vai dentro do repositório porque pesa gigabytes. Pra instalar tudo de uma vez, clica duas vezes no `instalar-ia.bat` na raiz do bot: ele instala o Ollama e baixa o modelo `llama3.1`. Sem isso, o `!ia` só avisa que a IA local não respondeu e o resto do bot funciona normal.
+**IA local (opcional):** o comando `!ia` usa um modelo rodando no próprio PC pelo Ollama, sem API paga e sem limite de token. O modelo não vai dentro do repositório porque pesa gigabytes. Pra instalar tudo de uma vez, clica duas vezes no `instalar-ia.bat` na raiz do bot: ele instala o Ollama e baixa o modelo `llama3.2:3b`. Sem isso, o `!ia` só avisa que a IA local não respondeu e o resto do bot funciona normal.
 
 **Anti-gemidão (opcional):** ele precisa do `sonik` e do `fpcalc` instalados no PC; sem eles, o anti-gemidão liga no painel mas não apaga nada. No Windows, instala pelo Scoop. Se ainda não tem o Scoop:
 

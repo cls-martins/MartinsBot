@@ -10,7 +10,7 @@ import { WarningError } from "../../errors/index.js";
 
 // Endereço do Ollama local e modelo usado
 const OLLAMA_URL = "http://127.0.0.1:11434/api/chat";
-const MODELO = "llama3.1";
+const MODELO = "llama3.2:3b";
 
 // Conhecimento do bot: lê os comandos que existem de verdade no repo
 function conhecimentoDoBot(pergunta = "") {
