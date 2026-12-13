@@ -8,7 +8,7 @@ import { WarningError } from "../../errors/index.js";
 
 // Endereço do Ollama local e modelo usado
 const OLLAMA_URL = "http://127.0.0.1:11434/api/chat";
-const MODELO = "llama3.1";
+const MODELO = "llama3.2:3b";
 
 // Regras da IA no grupo
 const REGRAS =
@@ -28,7 +28,7 @@ export default {
   /**
    * @param {CommandHandleProps} props
    */
-  handle: async ({ sendReply, sendWaitReact, fullArgs, userLid }) => {
+  handle: async ({ sendReply, sendWaitReact, sendSuccessReact, fullArgs, userLid }) => {
     const pergunta = fullArgs?.trim();
 
     if (!pergunta) {
@@ -58,7 +58,7 @@ export default {
           model: MODELO,
           stream: false,
           keep_alive: "30m",
-          options: { num_predict: 400 },
+          options: { num_predict: 200 },
           messages: [
             { role: "system", content: REGRAS },
             { role: "user", content: pergunta },
@@ -85,5 +85,6 @@ export default {
     }
 
     await sendReply(resposta.slice(0, 3500));
+    await sendSuccessReact();
   },
 };
