@@ -111,6 +111,8 @@ function paginate(items, page, route) {
   return { rows, current, max };
 }
 
+const lastPanelScreen = new Map();
+
 const ROLE_LABEL = {
   'dono-bot': 'Dono do bot',
   'dono-grupo': 'Dono do grupo',
@@ -223,6 +225,10 @@ export async function handleAdminPanel(ctx) {
   if (groupOwnerJid) addJid(groupOwnerJid);
   if (isConfiguredLid(OWNER_LID)) addJid(OWNER_LID);
 
+  const nameOf = jid => {
+    const person = (metadata?.participants || []).find(p => sameJid(p.id, jid) || sameJid(p.lid, jid) || sameJid(p.phoneNumber, jid));
+    return person?.notify || person?.name || person?.verifiedName || tag(jid);
+  };
   const prefix = db.getPrefix(group);
   const raw = fullArgs.trim();
   // Modo texto removido: se alguém digitar "!gerenciar texto", o
@@ -260,7 +266,12 @@ export async function handleAdminPanel(ctx) {
       delete payload.text;
     }
     try {
-      await socket.sendMessage(group, payload);
+      const sent = await socket.sendMessage(group, payload);
+      const previous = lastPanelScreen.get(group);
+      if (previous?.id && previous.id !== sent?.key?.id) {
+        try { await socket.sendMessage(group, { delete: previous }); } catch {}
+      }
+      if (sent?.key?.id) lastPanelScreen.set(group, sent.key);
       return { ok: true, via: 'botoes' };
     } catch (e) {
       console.warn('[PAINEL] Envio interativo:', e.message);
@@ -404,8 +415,8 @@ export async function handleAdminPanel(ctx) {
     if (!records.length) {
       return screen(isMute?'MEMBROS MUTADOS':'ADVERTÊNCIAS',`${roleLine}\n\nTotal: 0\n\nNenhum registro neste grupo.`,[home]);
     }
-    const p = paginate(records.map(([jid,count])=>option(`${tag(jid)} | ${count===null?'mutado':count}${isMute?'/8':`/${getWarnLimit(group)}`}`,`${isMute?'mute-info':'warn-info'} ${jid}`,isMute?'Mensagens apagadas':'Advertências válidas')),Number(target||0),action);
-    return screen(isMute?'MEMBROS MUTADOS':'ADVERTÊNCIAS',`${roleLine}\n\nTotal: ${records.length}\nPágina ${p.current+1}/${p.max+1}\n${isMute?'Para mutar, use o comando mute existente.':'Para advertir, use o comando warn existente.'}`,p.rows);
+    const p = paginate(records.map(([jid,count])=>option(`${nameOf(jid)} | ${count===null?'mutado':count}${isMute?'/8':`/${getWarnLimit(group)}`}`,`${isMute?'mute-info':'warn-info'} ${jid}`,isMute?'Mensagens apagadas':'Advertências válidas')),Number(target||0),action);
+    return screen(isMute?'MEMBROS MUTADOS':'ADVERTÊNCIAS',`${roleLine}\n\nTotal: ${records.length}\nPágina ${p.current+1}/${p.max+1}\n${isMute?'Para mutar, use o comando mute existente.':'Para advertir, use o comando warn existente.'}`,p.rows,false,records.map(([jid])=>jid));
   }
 
   if (['mute-info','mute-remover','warn-info','warn-remover'].includes(action)) {
@@ -440,7 +451,7 @@ export async function handleAdminPanel(ctx) {
       await replyOk(isMute?'Silenciamento removido com sucesso.':'Última advertência válida revogada com sucesso.');
       return screen('REGISTRO ATUALIZADO',isMute?'Silenciamento removido.':'Última advertência válida revogada.',[option('Voltar',list),home]);
     }
-    const body = isMute ? `${tag(target)}\nMensagens apagadas: ${record[1] ?? 'Não registrado'}/8` : `${tag(target)}\nTotal: ${record[1]}/${getWarnLimit(group)}\n\n` + getAllWarns(group,target).filter(w=>w.valid).slice(-10).map(w=>`• ${String(w.reason).slice(0,120)} — ${new Date(w.timestamp).toLocaleDateString('pt-BR')}`).join('\n');
+    const body = isMute ? `${nameOf(target)} (${tag(target)})\nMensagens apagadas: ${record[1] ?? 'Não registrado'}/8` : `${nameOf(target)} (${tag(target)})\nTotal: ${record[1]}/${getWarnLimit(group)}\n\n` + getAllWarns(group,target).filter(w=>w.valid).slice(-10).map(w=>`• ${String(w.reason).slice(0,120)} — ${new Date(w.timestamp).toLocaleDateString('pt-BR')}`).join('\n');
     // O botão de remover sempre chama a remoção de verdade. Quem não
     // for dono é bloqueado dentro do handler, com erro claro, em vez
     // de um botão que só volta ao painel sem fazer nada.
