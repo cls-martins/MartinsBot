@@ -39,7 +39,7 @@ function captureViewOnce(socket, event) {
     // ainda tem a mídia: pede o reenvio para o cache do revelar.
     if (event.key?.isViewOnce && typeof socket?.requestPlaceholderResend === "function") {
       socket.requestPlaceholderResend(event.key, { key: event.key }).catch((error) => {
-        errorLog(`[VISU-UNICA] pedido de reenvio falhou: ${error.message}`);
+        errorLog(`[!revelar] pedido de reenvio falhou: ${error.message}`);
       });
     }
 
@@ -56,7 +56,7 @@ function captureViewOnce(socket, event) {
     messageKey: event.key,
   });
   infoLog(
-    `[VISU-UNICA] recebida tipo=${type} mediaKey=${content.mediaKey ? "sim" : "nao"} directPath=${content.directPath ? "sim" : "nao"} url=${content.url ? "sim" : "nao"} chat=${event.key?.remoteJid}`,
+    `[!revelar] recebida tipo=${type} mediaKey=${content.mediaKey ? "sim" : "nao"} directPath=${content.directPath ? "sim" : "nao"} url=${content.url ? "sim" : "nao"} chat=${event.key?.remoteJid}`,
   );
 
   if (
@@ -72,11 +72,11 @@ function captureViewOnce(socket, event) {
     .updateMediaMessage({ key: event.key, message: event.message })
     .then(() => {
       infoLog(
-        `[VISU-UNICA] mídia recuperada tipo=${type} directPath=${content.directPath ? "sim" : "nao"}`,
+        `[!revelar] mídia recuperada tipo=${type} directPath=${content.directPath ? "sim" : "nao"}`,
       );
     })
     .catch((error) => {
-      errorLog(`[VISU-UNICA] não consegui recuperar a mídia: ${error.message}`);
+      errorLog(`[!revelar] não consegui recuperar a mídia: ${error.message}`);
     });
 
   attachViewOncePending({
