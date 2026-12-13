@@ -7,7 +7,7 @@ import {
 } from "../../services/chat-theme.js";
 import { downloadAIImageData } from "../../utils/aiImage.js";
 
-const THEME_LIST = CHAT_THEMES.map((theme) => `▢ • ${theme}`).join("\n");
+const THEME_LIST = CHAT_THEMES.map((theme) => `┠ ${theme}`).join("\n");
 
 export default {
   name: "tema",
@@ -31,6 +31,8 @@ Quase todos também têm a versão @Tonal (ex.: Pink@Tonal).`,
     downloadImage,
     sendWaitReact,
     sendSuccessReply,
+    sendReply,
+    fullMessage,
   }) => {
     if (!isGroup) {
       throw new WarningError("Esse comando só pode ser usado em grupos.");
@@ -41,8 +43,14 @@ Quase todos também têm a versão @Tonal (ex.: Pink@Tonal).`,
     const input = fullArgs.trim().replace(/^fundo\b/i, "").trim();
 
     if (!input && !isImage) {
-      throw new InvalidParameterError(
-        `Informe o tema ou envie/responda uma imagem.\n\nExemplo: ${PREFIX}tema Royal-Blue\n\n*Temas*\n${THEME_LIST}\n\nQuase todos também têm a versão @Tonal (ex.: Pink@Tonal).`,
+      const invoked = (fullMessage || "").trim().toLowerCase();
+      if (/tema-?fundo/.test(invoked)) {
+        return await sendReply(
+          `Responda uma foto com ${PREFIX}tema-fundo ou envie a foto com a legenda ${PREFIX}tema-fundo para aplicar como fundo do grupo.`,
+        );
+      }
+      return await sendReply(
+        `╭══─「 Temas 」─══\n┃\n${THEME_LIST}\n┃\n┠ ${PREFIX}tema <nome> para aplicar\n┠ Quase todos também têm a versão @Tonal (ex.: Pink@Tonal)\n┃\n┠ ${PREFIX}tema-fundo respondendo uma foto\n┠ aplica a foto como fundo do grupo\n┃\n┗═════─「⚜️」─═════`,
       );
     }
 

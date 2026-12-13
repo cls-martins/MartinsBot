@@ -34,6 +34,9 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}abrir-grupo
 ┠ ${prefix}fechar-grupo
 ┠ ${prefix}only-admin (1/0)
+┠ ${prefix}mudar-foto
+┠ ${prefix}tema
+┠ ${prefix}tema-fundo
 ┃
 ┗═════─「⚜️」─═════
 
@@ -50,6 +53,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}unwarn
 ┠ ${prefix}revelar
 ┠ ${prefix}limpar-chat
+┠ ${prefix}ajudantes
 ┃
 ┗═════─「⚜️」─═════`;
 }

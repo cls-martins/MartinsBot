@@ -132,7 +132,10 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
     // --- LIBERAÇÃO DOS AJUDANTES NO MIDDLEWARE ---
     const senderJid = webMessage.key.participant || webMessage.key.remoteJid;
-    const isAuthorizedHelper = isHelper(remoteJid, userLid) || isHelper(remoteJid, senderJid);
+    const HELPER_ALLOWED = ["delete", "warn", "unwarn", "mute", "unmute"];
+    const isAuthorizedHelper =
+      (isHelper(remoteJid, userLid) || isHelper(remoteJid, senderJid)) &&
+      HELPER_ALLOWED.includes(command?.name);
     const hasStandardPermission = await checkPermission({ type, ...paramsHandler });
 
     // Se for comando da pasta admin, permite se tiver a permissão normal OU se for um ajudante válido do grupo
@@ -168,7 +171,9 @@ export async function dynamicCommand(paramsHandler, startProcess) {
       }
 
       const senderJid = webMessage.key.participant || webMessage.key.remoteJid;
-      const isAuthorizedHelper = isHelper(remoteJid, userLid) || isHelper(remoteJid, senderJid);
+      const isAuthorizedHelper =
+        (isHelper(remoteJid, userLid) || isHelper(remoteJid, senderJid)) &&
+        ["delete", "warn", "unwarn", "mute", "unmute"].includes(command?.name);
 
       if (!(await checkPermission({ type, ...paramsHandler })) && !isAuthorizedHelper) {
         await sendErrorReply(
