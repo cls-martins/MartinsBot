@@ -13,7 +13,7 @@ const OLLAMA_URL = "http://127.0.0.1:11434/api/chat";
 const MODELO = "llama3.1";
 
 // Conhecimento do bot: lê os comandos que existem de verdade no repo
-function conhecimentoDoBot() {
+function conhecimentoDoBot(pergunta = "") {
   const comandos = [];
   const andar = (pasta) => {
     for (const item of fs.readdirSync(pasta, { withFileTypes: true })) {
@@ -23,23 +23,29 @@ function conhecimentoDoBot() {
         const texto = fs.readFileSync(caminho, "utf8");
         const nome = texto.match(/name:\s*["']([^"']+)["']/)?.[1];
         const descricao = texto.match(/description:\s*["'`]([^"'`]+)["'`]/)?.[1];
-        if (nome) comandos.push(`${PREFIX}${nome}${descricao ? ` - ${descricao}` : ""}`);
+        if (nome) comandos.push({ nome, descricao: descricao || "" });
       }
     }
   };
   try { andar(COMMANDS_DIR); } catch {}
-  return comandos.sort().join("\n");
+  const palavras = pergunta.toLowerCase().split(/\W+/).filter((p) => p.length > 3);
+  const relevantes = comandos.filter((c) =>
+    palavras.some((p) => c.nome.includes(p) || c.descricao.toLowerCase().includes(p))
+  );
+  const nomes = comandos.map((c) => PREFIX + c.nome).sort().join(", ");
+  const detalhes = relevantes.slice(0, 15).map((c) => `${PREFIX}${c.nome} - ${c.descricao}`).join("\n");
+  return nomes + (detalhes ? "\n\nDetalhes dos comandos relacionados:\n" + detalhes : "");
 }
 
 // Regras e conhecimento da IA no grupo
-const REGRAS =
+const regras = (pergunta) =>
   "Você é a IA do MartinsBot, um bot de WhatsApp que roda no PC do dono, Carlos Martins. " +
   "Responda em português, de forma direta e curta, ajudando a pessoa a usar o bot. " +
   "O prefixo dos comandos é " + PREFIX + " e o comando !info <comando> explica qualquer comando. " +
   "Se perguntarem como adicionar você ou o bot a um grupo, responda que é só enviar uma mensagem no PV do número do bot pedindo para adicionar, que o dono coloca no grupo. " +
   "Não forneça nada criminoso. " +
   "Se não souber, diga que não sabe. Nunca invente comando, limite ou função que não esteja na lista. O bot não tem limite de mensagens por dia. Se não estiver na lista, diga que não existe.\n\n" +
-  "Comandos que existem no bot:\n" + conhecimentoDoBot();
+  "Comandos que existem no bot:\n" + conhecimentoDoBot(pergunta);
 
 // Espera mínima entre usos da mesma pessoa, pra não travar o PC
 const esperaPorPessoa = new Map();
@@ -84,7 +90,7 @@ export default {
           keep_alive: "30m",
           options: { num_predict: 200, num_ctx: 8192 },
           messages: [
-            { role: "system", content: REGRAS },
+            { role: "system", content: regras(pergunta) },
             { role: "user", content: `Quem pergunta é ${webMessage?.pushName || "um membro"} (@${String(userLid).split("@")[0]}). Chame essa pessoa exatamente por esse nome, nunca invente outro nome. Pergunta: ${pergunta}` },
           ],
         }),
