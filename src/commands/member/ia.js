@@ -85,7 +85,7 @@ export default {
           options: { num_predict: 200, num_ctx: 4096 },
           messages: [
             { role: "system", content: REGRAS },
-            { role: "user", content: `Quem pergunta é ${webMessage?.pushName || "um membro"} (@${String(userLid).split("@")[0]}). Trate essa pessoa pelo nome. Pergunta: ${pergunta}` },
+            { role: "user", content: `Quem pergunta é ${webMessage?.pushName || "um membro"} (@${String(userLid).split("@")[0]}). Chame essa pessoa exatamente por esse nome, nunca invente outro nome. Pergunta: ${pergunta}` },
           ],
         }),
       });
