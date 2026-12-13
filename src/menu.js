@@ -40,6 +40,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}audios
 ┠ ${prefix}downloads
 ┠ ${prefix}brincadeiras
+┠ ${prefix}fotos
 ┠ ${prefix}configurações
 ┠ ${prefix}ajuda
 ┃
