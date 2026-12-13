@@ -128,6 +128,7 @@ export async function handleAdminPanel(ctx) {
     sendErrorReply,
     sendSuccessReply,
     sendWarningReply,
+    webMessage,
   } = ctx;
 
   const replyError = async (text, mentions) => {
@@ -144,6 +145,27 @@ export async function handleAdminPanel(ctx) {
   };
 
   if (!group?.endsWith('@g.us')) throw new DangerError('Use este comando em um grupo.');
+
+  // Clique num botão do painel: apaga a tela antiga pra não poluir o
+  // grupo, fica só a tela nova que vai ser enviada.
+  if (fullArgs.trim()) {
+    const ctxInfo =
+      webMessage?.message?.interactiveResponseMessage?.contextInfo ||
+      webMessage?.message?.buttonsResponseMessage?.contextInfo ||
+      webMessage?.message?.extendedTextMessage?.contextInfo;
+    if (ctxInfo?.stanzaId) {
+      try {
+        await socket.sendMessage(group, {
+          delete: {
+            remoteJid: group,
+            fromMe: true,
+            id: ctxInfo.stanzaId,
+            participant: ctxInfo.participant,
+          },
+        });
+      } catch {}
+    }
+  }
 
   // Resolve o papel de quem chamou. Não usa só a checagem genérica de
   // admin: o dono do bot pode estar no grupo como membro comum e mesmo

@@ -11,7 +11,12 @@ export default {
   /**
    * @param {CommandHandleProps} props
    */
-  handle: async ({ sendButtons, sendReact }) => {
+  handle: async ({ sendButtons, sendReact, sendReply, fullArgs }) => {
+    if (fullArgs?.trim() === "clique") {
+      return await sendReply(
+        "🧪 Esse botão é só enfeite. Clica no botão de baixo, *Jogar no WhatsApp*, pra abrir o jogo.",
+      );
+    }
     await sendReact("🎮");
 
     await delay(1000);
@@ -24,7 +29,7 @@ export default {
           name: "quick_reply",
           buttonParamsJson: {
             display_text: "🧪",
-            id: "🧪",
+            id: `${PREFIX}tubes clique`,
           },
         },
         {
