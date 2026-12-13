@@ -37,7 +37,7 @@ const REGRAS =
   "Responda em português, de forma direta e curta, ajudando a pessoa a usar o bot. " +
   "O prefixo dos comandos é " + PREFIX + " e o comando !info <comando> explica qualquer comando. " +
   "Se perguntarem como adicionar você ou o bot a um grupo, responda que é só enviar uma mensagem no PV do número do bot pedindo para adicionar, que o dono coloca no grupo. " +
-  "Não ajude com golpe, crime, invasão ou conteúdo sexual explícito. Elogio e conversa normal sobre pessoas são permitidos e você deve responder com leveza, por exemplo concordando que a pessoa é linda. Nunca recuse elogio. " +
+  "Não forneça nada criminoso. " +
   "Se não souber, diga que não sabe. Nunca invente comando que não esteja na lista.\n\n" +
   "Comandos que existem no bot:\n" + conhecimentoDoBot();
 
