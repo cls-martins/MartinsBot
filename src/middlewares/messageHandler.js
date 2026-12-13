@@ -23,6 +23,7 @@ import { errorLog } from "../utils/logger.js";
 import { hasPaymentMessage } from "../utils/paymentMessage.js";
 import { handleQuotedLinkRestriction } from "../utils/quotedLinkAction.js";
 import { addWarn, getWarnLimit } from "../utils/warnSystem.js";
+import { rememberName } from "../utils/names.js";
 import { isAdmin } from "./index.js";
 
 // Gemidões seguidos por grupo+membro: 3º, 5º e 7º viram warn.
@@ -42,6 +43,9 @@ export async function messageHandler(socket, webMessage) {
 
     const userLid =
       webMessage.key?.participant || webMessage.key?.participantAlt;
+
+    rememberName(userLid, webMessage.pushName);
+    rememberName(webMessage.key?.participantAlt, webMessage.pushName);
 
     const antiGroups = readGroupRestrictions();
 

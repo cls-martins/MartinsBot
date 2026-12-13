@@ -24,6 +24,7 @@ import { DangerError, InvalidParameterError } from '../errors/index.js';
 import { isAdmin } from '../middlewares/index.js';
 import * as db from '../utils/database.js';
 import { getAllWarns, getWarnLimit, removeLastWarn } from '../utils/warnSystem.js';
+import { knownName } from '../utils/names.js';
 import { getAntiPhotoConfig, setAntiPhotoConfig } from '../utils/antiPhotoSpam.js';
 import { DEFAULT_MESSAGES, getGroupCaption, setGroupCaption } from '../utils/groupMessages.js';
 
@@ -227,7 +228,7 @@ export async function handleAdminPanel(ctx) {
 
   const nameOf = jid => {
     const person = (metadata?.participants || []).find(p => sameJid(p.id, jid) || sameJid(p.lid, jid) || sameJid(p.phoneNumber, jid));
-    return person?.notify || person?.name || person?.verifiedName || tag(jid);
+    return knownName(jid) || knownName(person?.lid) || knownName(person?.id) || person?.notify || person?.name || person?.verifiedName || tag(jid);
   };
   const prefix = db.getPrefix(group);
   const raw = fullArgs.trim();
