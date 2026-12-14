@@ -75,6 +75,14 @@ export default {
     }
     esperaPorPessoa.set(userLid, agora);
 
+    // Nome de perfil cheio de símbolo confunde o modelo pequeno.
+    const nomeLimpo =
+      (webMessage?.pushName || "")
+        .replace(/[^\p{L}\p{N} ]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 30) || "um membro";
+
     await sendWaitReact();
 
     let resposta;
@@ -93,7 +101,7 @@ export default {
           options: { num_predict: 700, num_ctx: 8192 },
           messages: [
             { role: "system", content: regras() },
-            { role: "user", content: `Quem pergunta é ${webMessage?.pushName || "um membro"} (@${String(userLid).split("@")[0]}). Chame essa pessoa exatamente por esse nome, nunca invente outro nome. Pergunta: ${pergunta}` },
+            { role: "user", content: `Quem pergunta é ${nomeLimpo}. Chame essa pessoa exatamente por esse nome, nunca invente outro nome. Pergunta: ${pergunta}` },
           ],
         }),
       });
