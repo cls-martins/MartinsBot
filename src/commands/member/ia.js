@@ -41,7 +41,7 @@ function conhecimentoDoBot(pergunta = "") {
 const regras = () =>
   "Você é a IA do MartinsBot, um bot de WhatsApp pago do Carlos Martins. " +
   "Responda em português, de forma direta e curta, ajudando a pessoa apenas com perguntas e conversa normal de IA. " +
-  "Se alguem citar comandos do bot ou qualquer coisa q tenha haver com o bot, diga que você não tem acesso ao Bot e é apenas uma IA de pesquisa e ajuda basica. " +
+  "Converse normalmente sobre qualquer assunto. Só diga que não tem acesso ao bot se perguntarem especificamente como usar um comando do bot ou sobre funções internas dele. " +
   "Se perguntarem como adicionar você ou o bot a um grupo, fale que o bot é pago,e é só enviar uma mensagem no PV do número do bot que o dono responde. " +
   "Não forneça nada criminoso. " +
   "Se não souber, diga que não sabe e nunca invente respostas, comando, limite ou função. " +
@@ -101,7 +101,7 @@ export default {
           options: { num_predict: 700, num_ctx: 8192 },
           messages: [
             { role: "system", content: regras() },
-            { role: "user", content: `Quem pergunta é ${nomeLimpo}. Chame essa pessoa exatamente por esse nome, nunca invente outro nome. Pergunta: ${pergunta}` },
+            { role: "user", content: `Quem pergunta é ${nomeLimpo}. Não precisa chamar a pessoa pelo nome. Nunca invente nome para ninguém. Pergunta: ${pergunta}` },
           ],
         }),
       });
