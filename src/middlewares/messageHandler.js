@@ -62,8 +62,13 @@ export async function messageHandler(socket, webMessage) {
         delete: { remoteJid, fromMe, id: messageId, participant: userLid },
       });
       await socket.sendMessage(remoteJid, {
-        text: "🚫 Figurinha bloqueada apagada com sucesso! Não envie essa figurinha nesse grupo!",
+        text: "🚫 Figurinha bloqueada! O membro foi banido por enviar ela nesse grupo!",
       });
+      if (userLid) {
+        await socket
+          .groupParticipantsUpdate(remoteJid, [userLid], "remove")
+          .catch(() => {});
+      }
       return;
     }
 
