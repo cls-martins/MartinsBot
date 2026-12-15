@@ -10,7 +10,7 @@ import { blockSticker, stickerHash } from "../../utils/blockedStickers.js";
 export default {
   name: "bloquear-figurinha",
   description: "Bloqueia a figurinha respondida neste grupo.",
-  commands: ["bloquear-figurinha", "bloquearfig"],
+  commands: ["bloquear-figurinha", "bloquearfig", "block-sticker"],
   usage: `${PREFIX}bloquear-figurinha (responda a figurinha)`,
   handle: async ({ webMessage, remoteJid, socket, sendSuccessReply }) => {
     const quoted =
