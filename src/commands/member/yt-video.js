@@ -47,6 +47,7 @@ export default {
       );
     }
 
+    let statusKey = null;
     let videoUrl = query;
     let videoTitle = "Vídeo do YouTube";
 
@@ -55,11 +56,12 @@ export default {
 
       // Se não for link direto, pesquisa no YouTube
       if (!query.startsWith("http://") && !query.startsWith("https://")) {
-        await socket.sendMessage(
+        const status = await socket.sendMessage(
           remoteJid,
           { text: "🔍 Pesquisando vídeo no YouTube..." },
           { quoted: webMessage }
         );
+        statusKey = status?.key;
 
         const searchResult = await yts(query);
         if (!searchResult || searchResult.videos.length === 0) {
@@ -69,11 +71,18 @@ export default {
         videoTitle = searchResult.videos[0].title;
       }
 
-      await socket.sendMessage(
-        remoteJid,
-        { text: `📥 Baixando e comprimindo vídeo: *${videoTitle}*...` },
-        { quoted: webMessage }
-      );
+      if (statusKey) {
+        await socket.sendMessage(remoteJid, {
+          text: `📥 Baixando e comprimindo vídeo: *${videoTitle}*...`,
+          edit: statusKey,
+        });
+      } else {
+        await socket.sendMessage(
+          remoteJid,
+          { text: `📥 Baixando e comprimindo vídeo: *${videoTitle}*...` },
+          { quoted: webMessage }
+        );
+      }
 
       const rawVideoPath = path.resolve(TEMP_DIR, getRandomName("mp4"));
       const finalVideoPath = path.resolve(TEMP_DIR, getRandomName("mp4"));
