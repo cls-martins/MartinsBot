@@ -24,6 +24,7 @@ import { hasPaymentMessage } from "../utils/paymentMessage.js";
 import { handleQuotedLinkRestriction } from "../utils/quotedLinkAction.js";
 import { addWarn, getWarnLimit } from "../utils/warnSystem.js";
 import { rememberName } from "../utils/names.js";
+import { isStickerBlocked, stickerHash } from "../utils/blockedStickers.js";
 import { isAdmin } from "./index.js";
 
 // Gemidões seguidos por grupo+membro: 3º, 5º e 7º viram warn.
@@ -48,6 +49,23 @@ export async function messageHandler(socket, webMessage) {
     rememberName(webMessage.key?.participantAlt, webMessage.pushName);
 
     const antiGroups = readGroupRestrictions();
+
+    const conteudoFigurinha =
+      extractMessageContent(webMessage.message) || webMessage.message;
+    if (
+      isStickerBlocked(
+        remoteJid,
+        stickerHash(conteudoFigurinha?.stickerMessage),
+      )
+    ) {
+      await socket.sendMessage(remoteJid, {
+        delete: { remoteJid, fromMe, id: messageId, participant: userLid },
+      });
+      await socket.sendMessage(remoteJid, {
+        text: "🚫 Figurinha bloqueada apagada com sucesso! Não envie essa figurinha nesse grupo!",
+      });
+      return;
+    }
 
     const conteudoInicial =
       extractMessageContent(webMessage.message) || webMessage.message;
