@@ -6,7 +6,7 @@ denunciado é banido do grupo. A mesma pessoa não denuncia duas vezes.
 
 import fs from "node:fs";
 import path from "node:path";
-import { DATABASE_DIR, PREFIX } from "../../config.js";
+import { BOT_LID, DATABASE_DIR, OWNER_LID, PREFIX } from "../../config.js";
 import { InvalidParameterError, WarningError } from "../../errors/index.js";
 
 const FILE = path.join(DATABASE_DIR, "denuncias.json");
@@ -57,6 +57,26 @@ export default {
 
     if (numero(alvo) === numero(userLid)) {
       throw new WarningError("Você não pode denunciar você mesmo.");
+    }
+
+    if (
+      numero(alvo) === numero(OWNER_LID) ||
+      numero(alvo) === numero(BOT_LID)
+    ) {
+      throw new WarningError("Essa pessoa não pode ser denunciada.");
+    }
+
+    const metadata = await socket.groupMetadata(remoteJid).catch(() => null);
+    const participante = (metadata?.participants || []).find(
+      (p) => numero(p.id) === numero(alvo) || numero(p.lid) === numero(alvo),
+    );
+    if (
+      participante?.admin ||
+      numero(metadata?.owner) === numero(alvo)
+    ) {
+      throw new WarningError(
+        "Admin, dono do grupo e dono do bot não podem ser denunciados.",
+      );
     }
 
     const data = load();
