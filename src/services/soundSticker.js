@@ -478,6 +478,73 @@ export async function joinStickerWithAudio(
   let finalWebpPath = null;
 
   try {
+    if (isAnimated) {
+      // O ffmpeg não decodifica webp animado direito e trava; a figurinha
+      // já é animada, então usa ela como está, só com metadados novos.
+      fs.copyFileSync(stickerPath, rawWebpPath);
+    } else {
+      await runFfmpeg(
+        [
+          "-loop", "1",
+          "-framerate", "10",
+          "-t", duration.toFixed(3),
+          "-i", stickerPath,
+          "-an",
+          "-c:v", "libwebp",
+          "-lossless", "0",
+          "-q:v", "55",
+          "-compression_level", "4",
+          "-vf", stickerFilter(10),
+          "-loop", "0",
+          rawWebpPath,
+        ],
+        { timeout: 60_000 }
+      );
+    }
+
+    finalWebpPath = await addWebpMetadata(rawWebpPath, STICKER_METADATA);
+    await createOgg(inputPath, oggPath, duration);
+
+    await sendJoinedSoundSticker(
+      socket,
+      webMessage.key.remoteJid,
+      finalWebpPath,
+      oggPath,
+      Math.max(1, Math.round(duration)),
+      webMessage
+    );
+  } finally {
+    if (messageId) {
+      inFlightMessages.delete(messageId);
+    }
+
+    await Promise.all(
+      [inputPath, rawWebpPath, finalWebpPath, oggPath]
+        .filter(Boolean)
+        .map((file) => fs.promises.rm(file, { force: true }).catch(() => {}))
+    );
+  }
+}
+
+
+// Junta uma figurinha existente com um áudio de arquivo seguindo o mesmo
+// caminho da criação por vídeo: webp animado com a duração do áudio,
+// metadados no webp e ogg preenchido até a mesma duração. Sem isso o
+// WhatsApp recebe uma figurinha parada declarada animada e não toca o som.
+export async function joinStickerWithAudio(
+  socket,
+  chatJid,
+  stickerPath,
+  audioPath,
+  quoted,
+  isAnimated = false
+) {
+  const { duration } = await inspectVideo(audioPath);
+  const rawWebpPath = path.resolve(TEMP_DIR, getRandomName("webp"));
+  const oggPath = path.resolve(TEMP_DIR, getRandomName("ogg"));
+  let finalWebpPath = null;
+
+  try {
     // Figurinha animada com -loop 1 trava o ffmpeg sem escrever nada;
     // nela o certo é repetir os quadros com -stream_loop.
     const entrada = isAnimated
