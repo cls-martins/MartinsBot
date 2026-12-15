@@ -59,6 +59,17 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
   const activeGroup = isActiveGroup(remoteJid);
 
+  // A palavra "prefixo" sozinha sempre responde, mesmo com o grupo
+  // desativado ou no privado.
+  if (fullMessage.trim().toLocaleLowerCase() === "prefixo") {
+    const groupPrefix = getPrefix(remoteJid);
+    await sendReact(BOT_EMOJI);
+    await sendReply(
+      `O padrão é: ${groupPrefix}\n\nUse ${groupPrefix}menu para ver os comandos disponíveis!`
+    );
+    return;
+  }
+
   if (activeGroup && isActiveAntiLinkGroup(remoteJid) && isLink(fullMessage)) {
     if (!userLid) {
       return;
