@@ -10,6 +10,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PREFIX } from "../../config.js";
 import { WarningError, DangerError } from "../../errors/index.js";
+import { isAdmin } from "../../middlewares/index.js";
+import { knownName } from "../../utils/names.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +67,7 @@ export default {
     remoteJid,
     webMessage,
     isGroup,
+    userLid,
     sendSuccessReact,
   }) => {
     if (!isGroup) {
@@ -90,14 +93,22 @@ export default {
       action = "descer";
     }
 
+    const senderJid = webMessage.key.participant || webMessage.key.remoteJid;
+    const ehAjudante = isHelper(remoteJid, senderJid) || isHelper(remoteJid, userLid);
+    const ehAdmin = await isAdmin({ remoteJid, userLid, socket }).catch(() => false);
+
+    if (action !== "listar" && !ehAdmin) {
+      throw new WarningError("Só administradores podem subir ou descer ajudantes.");
+    }
+
     if (action === "listar") {
-      const allowedCommands = "`!delete`, `!warn`, `!unwarn`, `!mute`, `!unmute`";
+      const allowedCommands = "`!delete`, `!warn`, `!unwarn`, `!mute`, `!unmute`, `!bloquear-figurinha`, `!cadastrar-gemidao`";
       
       let helpersText = "";
       if (helpers.length === 0) {
         helpersText = "📜 *Nenhum ajudante registrado neste grupo.*";
       } else {
-        helpersText = helpers.map((h, i) => `${i + 1}. @${h.split("@")[0]}`).join("\n");
+        helpersText = helpers.map((h, i) => `${i + 1}. ${knownName(h) || `@${h.split("@")[0]}`}`).join("\n");
       }
 
       const infoText = 
