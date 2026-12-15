@@ -53,17 +53,26 @@ export async function messageHandler(socket, webMessage) {
     const antiGroups = readGroupRestrictions();
 
     // Áudio de arquivo respondendo uma figurinha: oferece juntar os dois.
+    // O WhatsApp manda esse áudio de jeitos diferentes: documento,
+    // documento com legenda ou audioMessage sem ser nota de voz.
     const conteudoMsg =
       extractMessageContent(webMessage.message) || webMessage.message;
-    const docAudio = conteudoMsg?.documentMessage;
+    const docComLegenda =
+      webMessage.message?.documentWithCaptionMessage?.message;
+    const audioArquivo =
+      conteudoMsg?.documentMessage ||
+      docComLegenda?.documentMessage ||
+      (conteudoMsg?.audioMessage && !conteudoMsg.audioMessage.ptt
+        ? conteudoMsg.audioMessage
+        : null);
     const citada =
-      conteudoMsg?.documentMessage?.contextInfo?.quotedMessage ||
-      webMessage.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-    if (
-      docAudio?.mimetype?.startsWith("audio/") &&
-      citada?.stickerMessage &&
-      userLid
-    ) {
+      audioArquivo?.contextInfo?.quotedMessage ||
+      conteudoMsg?.extendedTextMessage?.contextInfo?.quotedMessage;
+    const ehAudioArquivo =
+      audioArquivo &&
+      (audioArquivo === conteudoMsg?.audioMessage ||
+        String(audioArquivo.mimetype || "").startsWith("audio/"));
+    if (ehAudioArquivo && citada?.stickerMessage && userLid) {
       const figurinha = citada.stickerMessage;
       const tipo = figurinha.audioMessage
         ? "figurinha com som"
@@ -72,7 +81,9 @@ export async function messageHandler(socket, webMessage) {
           : "figurinha parada";
       guardarJuntar(remoteJid, userLid, {
         sticker: figurinha,
-        audio: docAudio,
+        audio: audioArquivo,
+        audioTipo:
+          audioArquivo === conteudoMsg?.audioMessage ? "audio" : "document",
       });
       await socket.sendMessage(
         remoteJid,

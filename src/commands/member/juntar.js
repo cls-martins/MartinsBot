@@ -54,7 +54,7 @@ export default {
       fs.writeFileSync(
         audioPath,
         await buffer(
-          await downloadContentFromMessage(pendente.audio, "document"),
+          await downloadContentFromMessage(pendente.audio, pendente.audioTipo || "document"),
         ),
       );
 
