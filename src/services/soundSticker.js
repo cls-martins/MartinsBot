@@ -436,23 +436,19 @@ export async function createSoundSticker(paramsHandler) {
 
     await createWebp(inputPath, rawWebpPath, duration);
     finalWebpPath = await addWebpMetadata(rawWebpPath, STICKER_METADATA);
-    await createOgg(inputPath, oggPath, duration);
+    await createOgg(audioPath, oggPath, duration);
 
     await sendJoinedSoundSticker(
       socket,
-      webMessage.key.remoteJid,
+      chatJid,
       finalWebpPath,
       oggPath,
       Math.max(1, Math.round(duration)),
-      webMessage
+      quoted
     );
   } finally {
-    if (messageId) {
-      inFlightMessages.delete(messageId);
-    }
-
     await Promise.all(
-      [inputPath, rawWebpPath, finalWebpPath, oggPath]
+      [rawWebpPath, finalWebpPath, oggPath]
         .filter(Boolean)
         .map((file) => fs.promises.rm(file, { force: true }).catch(() => {}))
     );
@@ -503,23 +499,19 @@ export async function joinStickerWithAudio(
     }
 
     finalWebpPath = await addWebpMetadata(rawWebpPath, STICKER_METADATA);
-    await createOgg(inputPath, oggPath, duration);
+    await createOgg(audioPath, oggPath, duration);
 
     await sendJoinedSoundSticker(
       socket,
-      webMessage.key.remoteJid,
+      chatJid,
       finalWebpPath,
       oggPath,
       Math.max(1, Math.round(duration)),
-      webMessage
+      quoted
     );
   } finally {
-    if (messageId) {
-      inFlightMessages.delete(messageId);
-    }
-
     await Promise.all(
-      [inputPath, rawWebpPath, finalWebpPath, oggPath]
+      [rawWebpPath, finalWebpPath, oggPath]
         .filter(Boolean)
         .map((file) => fs.promises.rm(file, { force: true }).catch(() => {}))
     );
