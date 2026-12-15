@@ -12,7 +12,7 @@ export default {
   description: "Bloqueia a figurinha respondida neste grupo.",
   commands: ["bloquear-figurinha", "bloquearfig"],
   usage: `${PREFIX}bloquear-figurinha (responda a figurinha)`,
-  handle: async ({ webMessage, remoteJid, sendSuccessReply }) => {
+  handle: async ({ webMessage, remoteJid, socket, sendSuccessReply }) => {
     const quoted =
       webMessage?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
     const hash = stickerHash(quoted?.stickerMessage);
@@ -24,6 +24,21 @@ export default {
     }
 
     blockSticker(remoteJid, hash);
+
+    const contextInfo =
+      webMessage?.message?.extendedTextMessage?.contextInfo;
+    if (contextInfo?.stanzaId) {
+      await socket
+        .sendMessage(remoteJid, {
+          delete: {
+            remoteJid,
+            fromMe: false,
+            id: contextInfo.stanzaId,
+            participant: contextInfo.participant,
+          },
+        })
+        .catch(() => {});
+    }
     await sendSuccessReply(
       "Figurinha bloqueada. Quem enviar ela neste grupo tem ela apagada na hora.",
     );
