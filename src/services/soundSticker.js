@@ -436,19 +436,20 @@ export async function createSoundSticker(paramsHandler) {
 
     await createWebp(inputPath, rawWebpPath, duration);
     finalWebpPath = await addWebpMetadata(rawWebpPath, STICKER_METADATA);
-    await createOgg(audioPath, oggPath, duration);
+    await createOgg(inputPath, oggPath, duration);
 
     await sendJoinedSoundSticker(
       socket,
-      chatJid,
+      webMessage.key.remoteJid,
       finalWebpPath,
       oggPath,
       Math.max(1, Math.round(duration)),
-      quoted
+      webMessage
     );
   } finally {
+    if (messageId) inFlightMessages.delete(messageId);
     await Promise.all(
-      [rawWebpPath, finalWebpPath, oggPath]
+      [inputPath, rawWebpPath, finalWebpPath, oggPath]
         .filter(Boolean)
         .map((file) => fs.promises.rm(file, { force: true }).catch(() => {}))
     );
