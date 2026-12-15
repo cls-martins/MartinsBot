@@ -55,6 +55,9 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}conselho
 ┠ ${prefix}falar
 ┠ ${prefix}ia
+┠ ${prefix}denunciar
+┠ 4 denúncias de membros diferentes
+┠ banem o denunciado do grupo
 ┃
 ┗═══─「⚜️」─═══
 
