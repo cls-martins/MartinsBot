@@ -7,6 +7,7 @@ import { DangerError } from "../../errors/index.js";
 import { checkIfMemberIsMuted, muteMember } from "../../utils/database.js";
 import { onlyNumbers } from "../../utils/index.js";
 import { isHelper } from "./ajudante.js";
+import { deleteQuotedMessage } from "../../utils/quoted.js";
 
 export default {
   name: "mute",
@@ -23,6 +24,7 @@ export default {
     isGroup,
     userLid,
     webMessage,
+    socket,
   }) => {
     if (!isGroup) {
       throw new DangerError("Este comando só pode ser usado em grupos.");
@@ -94,6 +96,7 @@ export default {
     }
 
     muteMember(remoteJid, userId);
+    if (replyLid) await deleteQuotedMessage(socket, remoteJid, webMessage);
 
     await sendSuccessReply(
       `🔇 @${targetUserNumber} foi mutado com sucesso neste grupo!\n\n` +

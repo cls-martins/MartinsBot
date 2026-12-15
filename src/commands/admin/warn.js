@@ -8,6 +8,7 @@ import { onlyNumbers } from "../../utils/index.js";
 import { errorLog } from "../../utils/logger.js";
 import { addWarn, getWarnLimit } from "../../utils/warnSystem.js";
 import { isHelper } from "./ajudante.js";
+import { deleteQuotedMessage } from "../../utils/quoted.js";
 
 export default {
   name: "warn",
@@ -78,6 +79,7 @@ export default {
         (primeiroEhMencao ? args.slice(1) : args).join(" ").trim() ||
         "Advertência genérica";
       const newCount = addWarn(remoteJid, targetLid, reason);
+      if (isReply) await deleteQuotedMessage(socket, remoteJid, webMessage);
       const limit = getWarnLimit(remoteJid);
 
       await sendReply(

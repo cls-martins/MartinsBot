@@ -6,6 +6,7 @@ import { BOT_LID, OWNER_LID, PREFIX } from "../../config.js";
 import { DangerError, InvalidParameterError } from "../../errors/index.js";
 import { onlyNumbers } from "../../utils/index.js";
 import { errorLog } from "../../utils/logger.js";
+import { deleteQuotedMessage } from "../../utils/quoted.js";
 
 export default {
   name: "ban",
@@ -29,6 +30,7 @@ ${PREFIX}ban (mencionando uma mensagem)`,
     userLid,
     sendSuccessReact,
     sendErrorReply,
+    webMessage,
   }) => {
     try {
       if (!args.length && !isReply) {
@@ -70,6 +72,8 @@ ${PREFIX}ban (mencionando uma mensagem)`,
         [memberToRemoveLid],
         "remove"
       );
+
+      if (isReply) await deleteQuotedMessage(socket, remoteJid, webMessage);
 
       await sendSuccessReact();
       await sendReply("Membro removido com sucesso!");
