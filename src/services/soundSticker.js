@@ -242,7 +242,7 @@ function ownJidFor(socket, chatJid) {
   return chatJid.endsWith("@lid") && me.lid ? me.lid : me.id;
 }
 
-async function sendSoundSticker(socket, chatJid, webpPath, oggPath, seconds, quoted) {
+export async function sendJoinedSoundSticker(socket, chatJid, webpPath, oggPath, seconds, quoted) {
   installStickerAudioPatch(proto);
 
   const uploadOptions = { upload: socket.waUploadToServer };
@@ -438,7 +438,7 @@ export async function createSoundSticker(paramsHandler) {
     finalWebpPath = await addWebpMetadata(rawWebpPath, STICKER_METADATA);
     await createOgg(inputPath, oggPath, duration);
 
-    await sendSoundSticker(
+    await sendJoinedSoundSticker(
       socket,
       webMessage.key.remoteJid,
       finalWebpPath,

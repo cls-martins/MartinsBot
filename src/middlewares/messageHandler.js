@@ -25,6 +25,8 @@ import { handleQuotedLinkRestriction } from "../utils/quotedLinkAction.js";
 import { addWarn, getWarnLimit } from "../utils/warnSystem.js";
 import { rememberName } from "../utils/names.js";
 import { isStickerBlocked, stickerHash } from "../utils/blockedStickers.js";
+import { guardarJuntar } from "../utils/juntar.js";
+import { getPrefix } from "../utils/database.js";
 import { isAdmin } from "./index.js";
 
 // Gemidões seguidos por grupo+membro: 3º, 5º e 7º viram warn.
@@ -49,6 +51,38 @@ export async function messageHandler(socket, webMessage) {
     rememberName(webMessage.key?.participantAlt, webMessage.pushName);
 
     const antiGroups = readGroupRestrictions();
+
+    // Áudio de arquivo respondendo uma figurinha: oferece juntar os dois.
+    const conteudoMsg =
+      extractMessageContent(webMessage.message) || webMessage.message;
+    const docAudio = conteudoMsg?.documentMessage;
+    const citada =
+      conteudoMsg?.documentMessage?.contextInfo?.quotedMessage ||
+      webMessage.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+    if (
+      docAudio?.mimetype?.startsWith("audio/") &&
+      citada?.stickerMessage &&
+      userLid
+    ) {
+      const figurinha = citada.stickerMessage;
+      const tipo = figurinha.audioMessage
+        ? "figurinha com som"
+        : figurinha.isAnimated
+          ? "figurinha animada"
+          : "figurinha parada";
+      guardarJuntar(remoteJid, userLid, {
+        sticker: figurinha,
+        audio: docAudio,
+      });
+      await socket.sendMessage(
+        remoteJid,
+        {
+          text: `Você respondeu uma ${tipo} com um áudio de arquivo. Quer juntar o áudio com a figurinha? Escreva ${getPrefix(remoteJid)}juntar que eu mando ela com som.`,
+        },
+        { quoted: webMessage },
+      );
+      return;
+    }
 
     const conteudoFigurinha =
       extractMessageContent(webMessage.message) || webMessage.message;
