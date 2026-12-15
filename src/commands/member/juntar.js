@@ -64,6 +64,7 @@ export default {
         stickerPath,
         audioPath,
         webMessage,
+        Boolean(pendente.sticker?.isAnimated),
       );
       await sendSuccessReact();
     } finally {
