@@ -30,6 +30,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}rename
 ┠ ${prefix}toimg
 ┠ ${prefix}tomp3
+┠ ${prefix}togif
 ┃
 ┗═══─「⚜️」─═══
 
