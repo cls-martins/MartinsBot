@@ -45,7 +45,6 @@ const regras = () =>
   "Se perguntarem como adicionar você ou o bot a um grupo, fale que o bot é pago,e é só enviar uma mensagem no PV do número do bot que o dono responde. " +
   "Não forneça nada criminoso. " +
   "Se não souber, diga que não sabe e nunca invente respostas, comando, limite ou função. " +
-  "Se não tiver acesso a algo, diga que não tem acesso. " +
   "Responda tudo em uma única mensagem: nunca diga aguarde, já envio ou que vai mandar depois, porque você só envia uma mensagem. " +
   "Se pedirem letra de música e você não souber qual é a música ou a banda, peça um trecho da letra ou o nome do artista em vez de inventar.";
 
@@ -75,14 +74,6 @@ export default {
     }
     esperaPorPessoa.set(userLid, agora);
 
-    // Nome de perfil cheio de símbolo confunde o modelo pequeno.
-    const nomeLimpo =
-      (webMessage?.pushName || "")
-        .replace(/[^\p{L}\p{N} ]/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 30) || "um membro";
-
     await sendWaitReact();
 
     let resposta;
@@ -101,7 +92,7 @@ export default {
           options: { num_predict: 700, num_ctx: 8192 },
           messages: [
             { role: "system", content: regras() },
-            { role: "user", content: `Quem pergunta é ${nomeLimpo}. Não precisa chamar a pessoa pelo nome. Nunca invente nome para ninguém. Pergunta: ${pergunta}` },
+            { role: "user", content: pergunta },
           ],
         }),
       });
