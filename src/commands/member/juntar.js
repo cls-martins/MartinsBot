@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { buffer } from "node:stream/consumers";
 import { downloadContentFromMessage } from "baileys";
 import { PREFIX, TEMP_DIR } from "../../config.js";
-import { sendJoinedSoundSticker } from "../../services/soundSticker.js";
+import { joinStickerWithAudio } from "../../services/soundSticker.js";
 import { getRandomName } from "../../utils/index.js";
 import { pegarJuntar } from "../../utils/juntar.js";
 
@@ -58,19 +58,11 @@ export default {
         ),
       );
 
-      await execFileAsync("ffmpeg", [
-        "-y", "-i", audioPath,
-        "-t", "12",
-        "-c:a", "libopus", "-b:a", "64k", "-ar", "48000", "-ac", "1",
-        "-f", "ogg", oggPath,
-      ]);
-
-      await sendJoinedSoundSticker(
+      await joinStickerWithAudio(
         socket,
         remoteJid,
         stickerPath,
-        oggPath,
-        Math.max(1, Math.round(pendente.audio.seconds || 5)),
+        audioPath,
         webMessage,
       );
       await sendSuccessReact();
