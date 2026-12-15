@@ -11,6 +11,7 @@ import {
 } from "../utils/database.js";
 import { extractUserLid, onlyNumbers } from "../utils/index.js";
 import { errorLog } from "../utils/logger.js";
+import { isBlacklisted } from "../utils/blacklist.js";
 
 export async function onGroupParticipantsUpdate({
   data,
@@ -23,6 +24,14 @@ export async function onGroupParticipantsUpdate({
     if (!isActiveGroup(remoteJid)) return;
 
     const userLid = extractUserLid(data);
+
+    if (action === "add" && isBlacklisted(remoteJid, userLid)) {
+      await socket
+        .groupParticipantsUpdate(remoteJid, [userLid], "remove")
+        .catch(() => {});
+      return;
+    }
+
     let message;
     if (isActiveWelcomeGroup(remoteJid) && action === "add") {
       message = await getWelcomeMessage(socket, userLid, remoteJid);

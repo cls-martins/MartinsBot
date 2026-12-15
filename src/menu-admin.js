@@ -54,6 +54,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}revelar
 ┠ ${prefix}limpar-chat
 ┠ ${prefix}ajudantes
+┠ ${prefix}blacklist
 ┃
 ┗═════─「⚜️」─═════`;
 }
