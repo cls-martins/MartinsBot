@@ -31,6 +31,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}toimg
 ┠ ${prefix}tomp3
 ┠ ${prefix}togif
+┠ ${prefix}juntar
 ┃
 ┗═══─「⚜️」─═══
 
