@@ -2,7 +2,7 @@
 
 ![MartinsBot](./assets/images/takeshi-bot.png)
 
-[![Version](https://img.shields.io/badge/Vers%C3%A3o-8.11.0-blue)](https://github.com/cls-martins/MartinsBot)
+[![Version](https://img.shields.io/badge/Vers%C3%A3o-9.1.0-blue)](https://github.com/cls-martins/MartinsBot)
  > Base para bots de WhatsApp multifuncional com diversos comandos prontos.
 
 [![Node.js](https://img.shields.io/badge/Node.js-26-green?logo=node.js)](https://nodejs.org/en)
@@ -129,9 +129,9 @@ yt-dlp --version
 
 > O `!play`/`!yt-musica` e o `!yt-video` usam só esse yt-dlp instalado no sistema. Pra atualizar quando o YouTube mudar: `winget upgrade --id yt-dlp.yt-dlp -e`. Música/vídeo com restrição de termo (palavras inapropriadas) o bot não envia.
 
-> Base atualizada pra 9.1 (Baileys 7.2, Node 26): a sessão migra sozinha dos arquivos antigos pra SQLite (`assets/auth/baileys/state.sqlite`) no primeiro `npm start`. Comandos novos locais, sem API: `!tomp3`, efeitos de imagem (`!blur`, `!contraste`, `!espelhar`, `!gray`, `!pixel`, `!girar`, `!inverter`, `!sepia`, `!colorido`) e as proteções `anti-sticker-audio`/`anti-gemidao` no painel.
+> Base atualizada pra 9.1 (Baileys 7.2, Node 26): a sessão migra sozinha dos arquivos antigos pra SQLite (`assets/auth/baileys/state.sqlite`) no primeiro `npm start`. Comandos locais, sem API: `!tomp3`, `!togif`, `!juntar` (áudio de arquivo + figurinha), efeitos de imagem (`!blur`, `!contraste`, `!espelhar`, `!gray`, `!pixel`, `!girar`, `!inverter`, `!sepia`, `!colorido`), `!denunciar` (4 denúncias de membros diferentes banem), `!blacklist`, `!block-sticker`/`!unblock-sticker`, ajudantes com permissões limitadas e as proteções `anti-sticker-audio`/`anti-gemidao` no painel `!gerenciar`.
 
-**IA local (opcional):** o comando `!ia` usa um modelo rodando no próprio PC pelo Ollama, sem API paga e sem limite de token. O modelo não vai dentro do repositório porque pesa gigabytes. Pra instalar tudo de uma vez, clica duas vezes no `instalar-ia.bat` na raiz do bot: ele instala o Ollama e baixa o modelo `llama3.2:3b`. Sem isso, o `!ia` só avisa que a IA local não respondeu e o resto do bot funciona normal.
+**IA local:** o comando `!ia` (ou `!qs`) usa um modelo rodando no próprio PC, sem API paga e sem limite de token. Não precisa instalar aplicativo nenhum: no primeiro `npm start`, o bot baixa sozinho o motor portátil (~1,8 GB) e o modelo `llama3.2:3b` (~2 GB) pra dentro da pasta `ia-local/` do próprio bot, mostrando a porcentagem no PowerShell, e nas próximas vezes sobe tudo escondido, sem janela. Se já houver um Ollama rodando no PC, ele usa esse e não baixa nada. Enquanto a IA baixa, o resto do bot funciona normal.
 
 **Anti-gemidão (opcional):** ele precisa do `sonik` e do `fpcalc` instalados no PC; sem eles, o anti-gemidão liga no painel mas não apaga nada. No Windows, instala pelo Scoop. Se ainda não tem o Scoop:
 
@@ -321,6 +321,7 @@ export async function customMiddleware({ type, commonFunctions }) {
    - 📁 stickers/dice ➔ _stickers do comando dado_
    - 📁 temp ➔ _arquivos temporários_
 - 📁 database ➔ _arquivos de dados dos comandos_
+- 📁 ia-local ➔ _motor e modelo da IA local, baixados pelo bot (não vai pro GitHub)_
 - 📁 node_modules ➔ _módulos do Node.js_
 - 📁 patches ➔ _patch da Baileys aplicado pelo patch-package no `npm install`_
 - 📁 src ➔ _código fonte do bot (geralmente você mexerá mais aqui)_
@@ -350,6 +351,8 @@ export async function customMiddleware({ type, commonFunctions }) {
    - 📝 menu-busca.js ➔ _configuração do menu de busca_
    - 📝 menu-configurações.js ➔ _configuração do menu de configurações_
    - 📝 menu-downloads.js ➔ _configuração do menu de downloads_
+   - 📝 menu-fotos.js ➔ _configuração do menu de fotos_
+   - 📝 menu-dono.js ➔ _configuração do menu do dono_
    - 📝 menu.js ➔ _menu do bot_
    - 📝 messages.js ➔ _arquivos de mensagens de boas vindas e saída_
 - 📝 .gitignore ➔ _arquivo para não subir certas pastas no GitHub_
