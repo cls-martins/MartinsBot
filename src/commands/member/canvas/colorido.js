@@ -1,5 +1,6 @@
 import { PREFIX } from "../../../config.js";
-import { InvalidParameterError } from "../../../errors/index.js";
+import { InvalidParameterError, WarningError } from "../../../errors/index.js";
+import { podeUsarVisu } from "../../../utils/viewOnceGuard.js";
 import { Ffmpeg } from "../../../services/ffmpeg.js";
 
 export default {
@@ -8,6 +9,7 @@ export default {
   commands: ['colorido', 'saturacao', 'saturação'],
   usage: `${PREFIX}colorido (marque a imagem) ou ${PREFIX}gray (responda a imagem)`,
   handle: async ({
+    userLid,
     isImage,
     downloadImage,
     sendSuccessReact,
@@ -15,6 +17,12 @@ export default {
     sendImageFromFile,
     webMessage,
   }) => {
+    if (!podeUsarVisu(webMessage, userLid)) {
+      throw new WarningError(
+        "Essa é uma visualização única de outra pessoa. Só quem enviou pode usar esse comando nela.",
+      );
+    }
+
     if (!isImage) {
       throw new InvalidParameterError(
         "Você precisa marcar uma imagem ou responder a uma imagem"

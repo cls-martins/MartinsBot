@@ -3,7 +3,8 @@ Comando para transformar figurinha estatica em foto novamente
 */
 
 import { PREFIX } from "../../config.js";
-import { InvalidParameterError } from "../../errors/index.js";
+import { InvalidParameterError, WarningError } from "../../errors/index.js";
+import { podeUsarVisu } from "../../utils/viewOnceGuard.js";
 import { Ffmpeg } from "../../services/ffmpeg.js";
 import { getRandomName, removeFileIfExists } from "../../utils/index.js";
 
@@ -16,6 +17,7 @@ export default {
    * @param {CommandHandleProps} props
    */
   handle: async ({
+    userLid,
     isSticker,
     downloadSticker,
     webMessage,
@@ -23,6 +25,12 @@ export default {
     sendSuccessReact,
     sendImageFromFile,
   }) => {
+    if (!podeUsarVisu(webMessage, userLid)) {
+      throw new WarningError(
+        "Essa é uma visualização única de outra pessoa. Só quem enviou pode usar esse comando nela.",
+      );
+    }
+
     if (!isSticker) {
       throw new InvalidParameterError("Você precisa enviar uma figurinha!");
     }
