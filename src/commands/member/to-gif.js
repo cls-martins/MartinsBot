@@ -7,7 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { PREFIX, TEMP_DIR } from "../../config.js";
-import { InvalidParameterError } from "../../errors/index.js";
+import { InvalidParameterError, WarningError } from "../../errors/index.js";
+import { podeUsarVisu } from "../../utils/viewOnceGuard.js";
 import { getRandomName } from "../../utils/index.js";
 
 const execFileAsync = promisify(execFile);
@@ -29,7 +30,13 @@ export default {
     sendGifFromFile,
     downloadSticker,
     downloadVideo,
+    userLid,
   }) => {
+    if (!podeUsarVisu(webMessage, userLid)) {
+      throw new WarningError(
+        "Essa é uma visualização única de outra pessoa. Só quem enviou pode fazer figurinha dela.",
+      );
+    }
     if (!isSticker && !isVideo) {
       throw new InvalidParameterError(
         "Responda uma figurinha animada ou um vídeo com esse comando.",

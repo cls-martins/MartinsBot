@@ -5,7 +5,8 @@ Configurações do comando de sticker.
 */
 
 import { PREFIX } from "../../config.js";
-import { InvalidParameterError } from "../../errors/index.js";
+import { InvalidParameterError, WarningError } from "../../errors/index.js";
+import { podeUsarVisu } from "../../utils/viewOnceGuard.js";
 import { createSticker } from "../../services/sticker.js";
 import { createSoundSticker } from "../../services/soundSticker.js";
 
@@ -73,6 +74,12 @@ export default {
       sendSuccessReact,
       reply,
     } = paramsHandler;
+
+    if (!podeUsarVisu(paramsHandler.webMessage, paramsHandler.userLid)) {
+      throw new WarningError(
+        "Essa é uma visualização única de outra pessoa. Só quem enviou pode fazer figurinha dela.",
+      );
+    }
 
     const wantsAudio = requestedAudio(paramsHandler);
 
