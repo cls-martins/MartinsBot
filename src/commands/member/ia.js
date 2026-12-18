@@ -111,7 +111,7 @@ export default {
       resposta = dados?.message?.content?.trim();
     } catch {
       throw new WarningError(
-        "A IA local não respondeu. Confere se o Ollama tá instalado no PC do bot."
+        "A IA local não respondeu. Olha o PowerShell do bot: lá mostra se o motor ainda tá baixando ou o motivo da falha."
       );
     }
 

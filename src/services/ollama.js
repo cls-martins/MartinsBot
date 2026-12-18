@@ -9,6 +9,8 @@ usa ele e não baixa nada.
 import { spawn, execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -22,6 +24,7 @@ const ZIP_URL =
 let processo = null;
 let subindo = null;
 let avisar = () => {};
+let ultimoErroMotor = "";
 
 async function ollamaResponde() {
   try {
@@ -51,55 +54,119 @@ function acharExe(pasta) {
   return null;
 }
 
+async function extrairMotor(zipPath) {
+  avisar("Extraindo o motor da IA...");
+  // O tar que já vem no Windows extrai zip grande bem mais rápido e
+  // confiável que o Expand-Archive. Se ele falhar, tenta o PowerShell.
+  try {
+    await execFileAsync("tar", ["-xf", zipPath, "-C", PASTA_IA], {
+      windowsHide: true,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    return true;
+  } catch (erroTar) {
+    try {
+      await execFileAsync(
+        "powershell",
+        [
+          "-NoProfile",
+          "-Command",
+          `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${PASTA_IA}' -Force`,
+        ],
+        { windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
+      );
+      return true;
+    } catch (erroPs) {
+      const detalhe = String(erroPs.stderr || erroTar.stderr || erroPs.message)
+        .trim()
+        .slice(-500);
+      avisar(`Falha ao extrair o motor da IA: ${detalhe}`);
+      return false;
+    }
+  }
+}
+
 async function baixarMotorPortatil() {
   if (process.platform !== "win32") return null;
 
   fs.mkdirSync(PASTA_IA, { recursive: true });
   const zipPath = path.join(PASTA_IA, "ollama-portatil.zip");
 
-  avisar(
-    "Baixando o motor da IA pra dentro da pasta do bot (uma vez só, ~1,8 GB)...",
-  );
+  // Já extraído numa tentativa anterior: não baixa nada de novo.
+  const jaExtraido = acharExe(PASTA_IA);
+  if (jaExtraido) return jaExtraido;
 
-  const retorno = await fetch(ZIP_URL);
-  if (!retorno.ok || !retorno.body) return null;
-
-  const total = Number(retorno.headers.get("content-length")) || 0;
-  let baixado = 0;
-  let ultimoAviso = 0;
-  const arquivo = fs.createWriteStream(zipPath);
-
-  for await (const pedaco of retorno.body) {
-    arquivo.write(pedaco);
-    baixado += pedaco.length;
-    if (total) {
-      const porcento = Math.floor((baixado / total) * 100);
-      if (porcento >= ultimoAviso + 10) {
-        ultimoAviso = porcento;
-        avisar(`Motor da IA: ${porcento}% baixado...`);
-      }
-    }
-  }
-  await new Promise((resolve) => arquivo.end(resolve));
-
-  avisar("Extraindo o motor da IA...");
+  // Tamanho total do zip, pra saber se o que já tá na pasta serve.
+  let total = 0;
   try {
-    await execFileAsync(
-      "powershell",
-      [
-        "-NoProfile",
-        "-Command",
-        `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${PASTA_IA}' -Force`,
-      ],
-      { windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
-    );
-  } catch (erro) {
-    avisar(`Falha ao extrair o motor da IA: ${erro.message}`);
-    return null;
-  }
-  fs.rmSync(zipPath, { force: true });
+    const cabeca = await fetch(ZIP_URL, { method: "HEAD" });
+    total = Number(cabeca.headers.get("content-length")) || 0;
+  } catch {}
 
-  return acharExe(PASTA_IA);
+  let jaBaixado = fs.existsSync(zipPath) ? fs.statSync(zipPath).size : 0;
+  if (total && jaBaixado > total) jaBaixado = 0; // zip de outra versão/lixo
+
+  if (!(total && jaBaixado === total)) {
+    avisar(
+      jaBaixado
+        ? "Continuando o download do motor da IA de onde parou..."
+        : "Baixando o motor da IA pra dentro da pasta do bot (uma vez só, ~1,8 GB)...",
+    );
+
+    const retorno = await fetch(
+      ZIP_URL,
+      jaBaixado ? { headers: { Range: `bytes=${jaBaixado}-` } } : undefined,
+    );
+    if (!retorno.ok || !retorno.body) return null;
+
+    // 206 = servidor aceitou continuar; 200 = mandou do zero, recomeça o arquivo.
+    const continuando = jaBaixado > 0 && retorno.status === 206;
+    if (!total) {
+      total =
+        (Number(retorno.headers.get("content-length")) || 0) +
+        (continuando ? jaBaixado : 0);
+    }
+    let baixado = continuando ? jaBaixado : 0;
+    let ultimoAviso = total ? Math.floor((baixado / total) * 100) : 0;
+
+    const contador = new Transform({
+      transform(pedaco, _codificacao, seguir) {
+        baixado += pedaco.length;
+        if (total) {
+          const porcento = Math.floor((baixado / total) * 100);
+          if (porcento >= ultimoAviso + 10) {
+            ultimoAviso = porcento;
+            avisar(`Motor da IA: ${porcento}% baixado...`);
+          }
+        }
+        seguir(null, pedaco);
+      },
+    });
+
+    // pipeline respeita o ritmo do disco: sem isso o download inteiro
+    // pode ficar acumulado na memória esperando gravar.
+    await pipeline(
+      Readable.fromWeb(retorno.body),
+      contador,
+      fs.createWriteStream(zipPath, { flags: continuando ? "a" : "w" }),
+    );
+
+    const tamanhoFinal = fs.statSync(zipPath).size;
+    if (total && tamanhoFinal !== total) {
+      avisar(
+        "Download do motor da IA ficou incompleto. Na próxima vez que o bot ligar, ele continua de onde parou.",
+      );
+      return null;
+    }
+  } else {
+    avisar("Motor da IA já baixado, só falta extrair.");
+  }
+
+  if (!(await extrairMotor(zipPath))) return null; // zip fica pra retentar sem baixar de novo
+
+  const exe = acharExe(PASTA_IA);
+  if (exe) fs.rmSync(zipPath, { force: true });
+  return exe;
 }
 
 function candidatos() {
@@ -127,7 +194,7 @@ function tentarSubir(comando) {
     let filho;
     try {
       filho = spawn(comando, ["serve"], {
-        stdio: "ignore",
+        stdio: ["ignore", "ignore", "pipe"],
         windowsHide: true,
         env: comando.startsWith(PASTA_IA)
           ? {
@@ -147,6 +214,17 @@ function tentarSubir(comando) {
       decidiu = true;
       resolve(valor);
     };
+
+    // Guarda o motivo se o motor fechar sozinho, pra mostrar no PowerShell
+    // em vez de só dizer que a IA ficou indisponível.
+    let erroTexto = "";
+    filho.stderr?.on("data", (pedaco) => {
+      erroTexto = (erroTexto + pedaco.toString()).slice(-500);
+    });
+    filho.on("exit", (codigo) => {
+      if (codigo && erroTexto.trim()) ultimoErroMotor = erroTexto.trim();
+      if (processo === filho) processo = null;
+    });
 
     filho.on("error", () => decidir(false));
     filho.on("spawn", () => {
@@ -230,11 +308,21 @@ async function subir() {
         if (await ollamaResponde()) break;
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
-      if (!(await ollamaResponde())) return false;
+      if (!(await ollamaResponde())) {
+        if (ultimoErroMotor) {
+          avisar(`Motor da IA fechou sozinho: ${ultimoErroMotor}`);
+        }
+        return false;
+      }
     }
   }
 
-  await garantirModelo();
+  if (!(await garantirModelo())) {
+    avisar(
+      "Motor da IA subiu, mas o modelo não baixou. Confere a internet e usa o !ia de novo que ele tenta outra vez.",
+    );
+    return false;
+  }
   return true;
 }
 
