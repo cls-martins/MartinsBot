@@ -83,15 +83,20 @@ async function baixarMotorPortatil() {
   await new Promise((resolve) => arquivo.end(resolve));
 
   avisar("Extraindo o motor da IA...");
-  await execFileAsync(
-    "powershell",
-    [
-      "-NoProfile",
-      "-Command",
-      `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${PASTA_IA}' -Force`,
-    ],
-    { windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
-  );
+  try {
+    await execFileAsync(
+      "powershell",
+      [
+        "-NoProfile",
+        "-Command",
+        `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${PASTA_IA}' -Force`,
+      ],
+      { windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
+    );
+  } catch (erro) {
+    avisar(`Falha ao extrair o motor da IA: ${erro.message}`);
+    return null;
+  }
   fs.rmSync(zipPath, { force: true });
 
   return acharExe(PASTA_IA);
@@ -216,7 +221,10 @@ async function subir() {
 
     if (!subiu) {
       // Sem aplicativo instalado e sem motor na pasta: baixa o portátil.
-      const portatil = await baixarMotorPortatil().catch(() => null);
+      const portatil = await baixarMotorPortatil().catch((erro) => {
+        avisar(`Falha ao baixar o motor da IA: ${erro.message}`);
+        return null;
+      });
       if (!portatil || !(await tentarSubir(portatil))) return false;
       for (let tentativa = 0; tentativa < 60; tentativa++) {
         if (await ollamaResponde()) break;
