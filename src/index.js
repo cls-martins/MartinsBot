@@ -58,9 +58,9 @@ async function startBot() {
     }
 
     // IA local em segundo plano, sem precisar do aplicativo do Ollama aberto.
-    ensureOllamaRunning().then((ok) => {
+    ensureOllamaRunning(infoLog).then((ok) => {
       if (ok) infoLog("IA local pronta (Ollama em segundo plano).");
-      else warningLog("IA local indisponível: Ollama não encontrado no PC.");
+      else warningLog("IA local indisponível: não consegui baixar/subir o motor da IA.");
     });
 
     await connect();
