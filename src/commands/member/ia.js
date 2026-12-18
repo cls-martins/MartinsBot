@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { COMMANDS_DIR, PREFIX } from "../../config.js";
 import { WarningError } from "../../errors/index.js";
+import { ensureOllamaRunning } from "../../services/ollama.js";
 
 // Endereço do Ollama local e modelo usado
 const OLLAMA_URL = "http://127.0.0.1:11434/api/chat";
@@ -76,6 +77,9 @@ export default {
 
     await sendWaitReact();
 
+    // Se o Ollama caiu ou nunca abriu, sobe ele escondido agora.
+    await ensureOllamaRunning();
+
     let resposta;
     try {
       const controle = new AbortController();
@@ -107,7 +111,7 @@ export default {
       resposta = dados?.message?.content?.trim();
     } catch {
       throw new WarningError(
-        "A IA local não respondeu. Confere se o Ollama tá aberto no PC do bot."
+        "A IA local não respondeu. Confere se o Ollama tá instalado no PC do bot."
       );
     }
 

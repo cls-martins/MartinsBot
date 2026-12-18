@@ -7,6 +7,7 @@ Ele também é responsável por carregar os comandos e as configurações do bot
 */
 
 import { connect } from "./connection.js";
+import { ensureOllamaRunning } from "./services/ollama.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
 import {
   bannerLog,
@@ -55,6 +56,12 @@ async function startBot() {
         `BadMacHandler stats: ${stats.errorCount}/${stats.maxRetries} erros`,
       );
     }
+
+    // IA local em segundo plano, sem precisar do aplicativo do Ollama aberto.
+    ensureOllamaRunning().then((ok) => {
+      if (ok) infoLog("IA local pronta (Ollama em segundo plano).");
+      else warningLog("IA local indisponível: Ollama não encontrado no PC.");
+    });
 
     await connect();
 
