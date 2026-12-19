@@ -28,6 +28,7 @@ import { isStickerBlocked, stickerHash } from "../utils/blockedStickers.js";
 import { guardarJuntar } from "../utils/juntar.js";
 import { getPrefix } from "../utils/database.js";
 import { isAdmin } from "./index.js";
+import { isAntiImune } from "../utils/antiImunes.js";
 
 // Gemidões seguidos por grupo+membro: 3º, 5º e 7º viram warn.
 const gemidoesSeguidos = new Map();
@@ -51,6 +52,7 @@ export async function messageHandler(socket, webMessage) {
     rememberName(webMessage.key?.participantAlt, webMessage.pushName);
 
     const antiGroups = readGroupRestrictions();
+    const imuneAnti = isAntiImune(remoteJid, userLid);
 
     // Áudio de arquivo respondendo uma figurinha: oferece juntar os dois.
     // O WhatsApp manda esse áudio de jeitos diferentes: documento,
@@ -131,11 +133,12 @@ export async function messageHandler(socket, webMessage) {
 
     const ehGemidao =
       !!audioParaGemidao &&
+      !imuneAnti &&
       !!antiGroups[remoteJid]?.["anti-gemidao"] &&
       (await isGemidao(audioParaGemidao));
 
     if (
-      (audioInicial && antiGroups[remoteJid]?.["anti-sticker-audio"]) ||
+      (audioInicial && !imuneAnti && antiGroups[remoteJid]?.["anti-sticker-audio"]) ||
       ehGemidao
     ) {
       await socket.sendMessage(remoteJid, {
@@ -196,6 +199,7 @@ export async function messageHandler(socket, webMessage) {
 
     if (
       isAntiLinkActive &&
+      !imuneAnti &&
       (await handleQuotedLinkRestriction({ socket, remoteJid, webMessage }))
     ) {
       return;
@@ -203,7 +207,7 @@ export async function messageHandler(socket, webMessage) {
 
     const userIsAdmin = await isAdmin({ remoteJid, userLid, socket });
 
-    if (userIsAdmin) {
+    if (userIsAdmin || imuneAnti) {
       return;
     }
 

@@ -55,6 +55,7 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}limpar-chat
 ┠ ${prefix}ajudantes
 ┠ ${prefix}blacklist
+┠ ${prefix}imune
 ┠ ${prefix}block-sticker
 ┠ ${prefix}unblock-sticker
 ┃

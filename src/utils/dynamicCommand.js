@@ -37,6 +37,7 @@ import { findCommandImport } from "./index.js";
 import { errorLog } from "./logger.js";
 // Importa a verificação de ajudantes por grupo
 import { isHelper } from "../commands/admin/ajudante.js";
+import { isAntiImune } from "./antiImunes.js";
 
 /**
  * @param {CommandHandleProps} paramsHandler
@@ -79,7 +80,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     return;
   }
 
-  if (activeGroup && isActiveAntiLinkGroup(remoteJid) && isLink(fullMessage)) {
+  if (activeGroup && isActiveAntiLinkGroup(remoteJid) && isLink(fullMessage) && !isAntiImune(remoteJid, userLid)) {
     if (!userLid) {
       return;
     }

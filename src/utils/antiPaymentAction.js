@@ -13,6 +13,7 @@ import { errorLog } from "./logger.js";
 import { verifyQuotedAuthor } from "./messageEnvelopeRegistry.js";
 import { defendAgainstPayment } from "./paymentDefenseState.js";
 import { getQuotedPaymentContext } from "./paymentMessage.js";
+import { isAntiImune } from "./antiImunes.js";
 
 export function applyAntiPaymentRestriction({
   socket,
@@ -36,7 +37,7 @@ export async function handleQuotedPaymentRestriction({
 
   const authorLid = quotedPayment.participant;
 
-  if (authorLid === BOT_LID || authorLid === OWNER_LID) {
+  if (authorLid === BOT_LID || authorLid === OWNER_LID || isAntiImune(remoteJid, authorLid)) {
     return false;
   }
 

@@ -12,6 +12,7 @@ Aqui estão as principais funcionalidades do arquivo:
 import { BOT_LID, OWNER_LID } from "../config.js";
 import { isAdmin, isLink } from "../middlewares/index.js";
 import { errorLog } from "./logger.js";
+import { isAntiImune } from "./antiImunes.js";
 
 const MAX_SCAN_DEPTH = 8;
 const MESSAGE_WRAPPER_KEYS = [
@@ -123,7 +124,7 @@ export async function handleQuotedLinkRestriction({
 
   const authorLid = quotedLink.participant;
 
-  if (authorLid === BOT_LID || authorLid === OWNER_LID) {
+  if (authorLid === BOT_LID || authorLid === OWNER_LID || isAntiImune(remoteJid, authorLid)) {
     return false;
   }
 
