@@ -482,16 +482,16 @@ export async function joinStickerWithAudio(
     } else {
       await runFfmpeg(
         [
-          "-loop", "1",
-          "-framerate", "10",
-          "-t", duration.toFixed(3),
           "-i", stickerPath,
           "-an",
           "-c:v", "libwebp",
           "-lossless", "0",
           "-q:v", "55",
           "-compression_level", "4",
-          "-vf", stickerFilter(10),
+          // -loop na entrada não existe pro webp no ffmpeg dele; repete
+          // o quadro único pelo filtro e corta na duração do áudio.
+          "-vf",
+          `loop=loop=-1:size=1:start=0,${stickerFilter(10)},trim=duration=${duration.toFixed(3)},setpts=PTS-STARTPTS`,
           "-loop", "0",
           rawWebpPath,
         ],
