@@ -216,7 +216,12 @@ function buildNativeFlowListMessage(content) {
 
 async function fetchMediaBytes(mediaField) {
   if (mediaField && typeof mediaField === "object" && "url" in mediaField) {
-    const response = await fetch(mediaField.url);
+    const response = await fetch(mediaField.url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        Referer: "https://www.pinterest.com/",
+      },
+    });
 
     if (!response.ok) {
       throw new Error(
