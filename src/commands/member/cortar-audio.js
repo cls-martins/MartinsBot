@@ -20,7 +20,7 @@ export default {
     args,
     webMessage,
     downloadAudio,
-    sendAudioFromFile,
+    sendDocumentFromFile,
     sendSuccessReact,
     sendErrorReply,
   }) => {
@@ -86,7 +86,8 @@ export default {
         });
       });
 
-      await sendAudioFromFile(outputPath, true);
+      // Como arquivo de áudio (o amarelo), não nota de voz.
+      await sendDocumentFromFile(outputPath, "audio/ogg", "audio-cortado.ogg");
 
     } catch (error) {
       console.error("Erro no cortar-audio:", error);
