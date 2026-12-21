@@ -1,7 +1,8 @@
 /*
 Busca fotos no Pinterest e manda em carrossel.
-O Pinterest bloqueia busca sem login, então a busca vai pelo
-DuckDuckGo filtrando só imagem hospedada no Pinterest (pinimg).
+O Pinterest bloqueia busca sem login, então a busca vai por
+buscador de imagens filtrando só pin do Pinterest (pinimg), sem
+precisar de conta nem cookie pra renovar.
 */
 
 import { PREFIX } from "../../../config.js";
@@ -10,6 +11,30 @@ import { InvalidParameterError, WarningError } from "../../../errors/index.js";
 const HEADERS = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" };
 
 async function buscarPinterest(termo) {
+  // Sem login e sem cookie pra renovar: busca de imagens do Brave
+  // filtrando só pin do Pinterest. Se falhar, cai pro DuckDuckGo.
+  const viaBrave = await fetch(
+    `https://search.brave.com/images?q=${encodeURIComponent(`site:pinterest.com ${termo}`)}`,
+    { headers: HEADERS },
+  )
+    .then((r) => r.text())
+    .then((html) =>
+      [...html.matchAll(/https:\/\/i\.pinimg\.com\/[0-9a-z]+\/[a-f0-9/]+\.(?:jpg|png)/g)].map(
+        (m) => m[0],
+      ),
+    )
+    .catch(() => []);
+
+  const urls = viaBrave.length ? viaBrave : await buscarDuckDuckGo(termo);
+
+  return [...new Set(
+    urls.map((url) =>
+      url.replace(/\/(originals|474x|236x)\//, "/736x/").split("?")[0],
+    ),
+  )].slice(0, 30);
+}
+
+async function buscarDuckDuckGo(termo) {
   const query = `site:pinterest.com ${termo}`;
   const pagina = await fetch(
     `https://duckduckgo.com/?q=${encodeURIComponent(query)}&iax=images&ia=images`,
@@ -30,13 +55,9 @@ async function buscarPinterest(termo) {
     headers: { ...HEADERS, Referer: "https://duckduckgo.com/" },
   }).then((r) => r.json());
 
-  const urls = (dados.results || [])
+  return (dados.results || [])
     .map((r) => r.image)
-    .filter((url) => url?.includes("i.pinimg.com"))
-    // 736x é o tamanho bom do Pinterest; originals às vezes é gigante.
-    .map((url) => url.replace(/\/(originals|474x|236x)\//, "/736x/").split("?")[0]);
-
-  return [...new Set(urls)].slice(0, 30);
+    .filter((url) => url?.includes("i.pinimg.com"));
 }
 
 export default {
