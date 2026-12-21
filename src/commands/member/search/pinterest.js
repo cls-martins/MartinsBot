@@ -1,5 +1,5 @@
 /*
-Busca fotos no Pinterest e manda em álbum (carrossel).
+Busca fotos no Pinterest e manda em carrossel.
 O Pinterest bloqueia busca sem login, então a busca vai pelo
 DuckDuckGo filtrando só imagem hospedada no Pinterest (pinimg).
 */
@@ -41,10 +41,10 @@ async function buscarPinterest(termo) {
 
 export default {
   name: "pinterest",
-  description: "Busca fotos no Pinterest e manda em álbum.",
+  description: "Busca fotos no Pinterest e manda em carrossel.",
   commands: ["pinterest", "pin"],
   usage: `${PREFIX}pinterest termo`,
-  handle: async ({ fullArgs, sendAlbumFromURLs, sendWaitReact, sendSuccessReact }) => {
+  handle: async ({ fullArgs, socket, remoteJid, sendWaitReact, sendSuccessReact }) => {
     const termo = fullArgs?.trim();
     if (!termo) {
       throw new InvalidParameterError(
@@ -60,7 +60,16 @@ export default {
       );
     }
 
-    await sendAlbumFromURLs(fotos, `Pinterest: ${termo}`);
+    await socket.sendMessage(remoteJid, {
+      text: `📌 Pinterest: ${termo}`,
+      footer: "Deslize para ver as fotos →",
+      cards: fotos.map((url, i) => ({
+        title: termo,
+        image: { url },
+        caption: `Foto ${i + 1} de ${fotos.length}`,
+      })),
+      viewOnce: true,
+    });
     await sendSuccessReact();
   },
 };
