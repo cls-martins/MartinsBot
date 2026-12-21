@@ -451,22 +451,24 @@ export function loadCommonFunctions({ socket, webMessage }) {
       return null;
     }
 
-    const images = await Promise.all(
+    // Uma URL quebrada não pode derrubar o álbum inteiro: pula ela.
+    const baixadas = await Promise.all(
       albumUrls.map(async (url) => {
-        const response = await fetch(url);
-
-        if (!response.ok) {
-          throw new Error(
-            `Failed to fetch image from URL: ${response.statusText}`,
-          );
+        try {
+          const response = await fetch(url);
+          if (!response.ok) return null;
+          const imageBuffer = Buffer.from(await response.arrayBuffer());
+          const mimetype = await detectImageMimetype(imageBuffer, "image/jpeg");
+          return { imageBuffer, mimetype };
+        } catch {
+          return null;
         }
-
-        const imageBuffer = Buffer.from(await response.arrayBuffer());
-        const mimetype = await detectImageMimetype(imageBuffer, "image/jpeg");
-
-        return { imageBuffer, mimetype };
       }),
     );
+    const images = baixadas.filter(Boolean);
+    if (!images.length) {
+      throw new Error("Não consegui baixar nenhuma imagem do álbum.");
+    }
 
     return await sendAlbumFromImages(images, caption, mentions);
   };
