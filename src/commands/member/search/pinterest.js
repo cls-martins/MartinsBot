@@ -36,7 +36,7 @@ async function buscarPinterest(termo) {
     // 736x é o tamanho bom do Pinterest; originals às vezes é gigante.
     .map((url) => url.replace(/\/(originals|474x|236x)\//, "/736x/").split("?")[0]);
 
-  return [...new Set(urls)].slice(0, 10);
+  return [...new Set(urls)].slice(0, 30);
 }
 
 export default {
@@ -63,6 +63,7 @@ export default {
     // Confere cada foto antes: uma com 403 derrubaria o carrossel inteiro.
     const validas = [];
     for (const url of fotos) {
+      if (validas.length >= 10) break;
       const ok = await fetch(url, { headers: HEADERS })
         .then((r) => r.ok)
         .catch(() => false);
