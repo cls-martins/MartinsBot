@@ -60,13 +60,27 @@ export default {
       );
     }
 
+    // Confere cada foto antes: uma com 403 derrubaria o carrossel inteiro.
+    const validas = [];
+    for (const url of fotos) {
+      const ok = await fetch(url, { headers: HEADERS })
+        .then((r) => r.ok)
+        .catch(() => false);
+      if (ok) validas.push(url);
+    }
+    if (!validas.length) {
+      throw new WarningError(
+        `Não consegui baixar as fotos do Pinterest pra "${termo}". Tenta de novo.`,
+      );
+    }
+
     await socket.sendMessage(remoteJid, {
       text: `📌 Pinterest: ${termo}`,
       footer: "Deslize para ver as fotos →",
-      cards: fotos.map((url, i) => ({
+      cards: validas.map((url, i) => ({
         title: termo,
         image: { url },
-        caption: `Foto ${i + 1} de ${fotos.length}`,
+        caption: `Foto ${i + 1} de ${validas.length}`,
       })),
       viewOnce: true,
     });
