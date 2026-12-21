@@ -40,7 +40,9 @@ function requestedAudio(paramsHandler) {
     .join(" ")
     .toLowerCase();
 
-  return /\b(audio|áudio|som)\b/.test(argsText);
+  // Sem tirar o acento, "áudio" não casava: o \b do JS só conhece letra sem acento.
+  const semAcento = argsText.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /\b(audio|som)\b/.test(semAcento);
 }
 
 export default {
