@@ -97,6 +97,41 @@ export async function messageHandler(socket, webMessage) {
       return;
     }
 
+    // O contrário também: figurinha respondendo um áudio de arquivo.
+    const figurinhaEnviada = conteudoMsg?.stickerMessage;
+    const citadaFig = figurinhaEnviada?.contextInfo?.quotedMessage;
+    const audioCitado =
+      citadaFig?.documentMessage ||
+      citadaFig?.documentWithCaptionMessage?.message?.documentMessage ||
+      (citadaFig?.audioMessage && !citadaFig.audioMessage.ptt
+        ? citadaFig.audioMessage
+        : null);
+    const ehAudioCitado =
+      audioCitado &&
+      (audioCitado === citadaFig?.audioMessage ||
+        String(audioCitado.mimetype || "").startsWith("audio/"));
+    if (figurinhaEnviada && ehAudioCitado && userLid) {
+      const tipo = figurinhaEnviada.audioMessage
+        ? "figurinha com som"
+        : figurinhaEnviada.isAnimated
+          ? "figurinha animada"
+          : "figurinha parada";
+      guardarJuntar(remoteJid, userLid, {
+        sticker: figurinhaEnviada,
+        audio: audioCitado,
+        audioTipo:
+          audioCitado === citadaFig?.audioMessage ? "audio" : "document",
+      });
+      await socket.sendMessage(
+        remoteJid,
+        {
+          text: `Você respondeu um áudio de arquivo com uma ${tipo}. Quer juntar o áudio com a figurinha? Escreva ${getPrefix(remoteJid)}juntar que eu mando ela com som.`,
+        },
+        { quoted: webMessage },
+      );
+      return;
+    }
+
     const conteudoFigurinha =
       extractMessageContent(webMessage.message) || webMessage.message;
     if (

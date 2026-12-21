@@ -34,7 +34,7 @@ export default {
 
     if (!pendente) {
       return await sendReply(
-        `Para juntar áudio com figurinha:\n\n1. Responda a figurinha com um áudio de arquivo (o amarelo/laranja, não nota de voz).\n2. Eu pergunto se quer juntar.\n3. Aí você escreve ${PREFIX}juntar e eu mando a figurinha com som.`,
+        `Para juntar áudio com figurinha:\n\n1. Responda a figurinha com um áudio de arquivo (o amarelo/laranja, não nota de voz), ou responda o áudio com a figurinha.\n2. Eu pergunto se quer juntar.\n3. Aí você escreve ${PREFIX}juntar e eu mando a figurinha com som.`,
       );
     }
 
