@@ -602,7 +602,7 @@ export async function ajustAudioByBuffer(audioBuffer, isPtt = true, maxSeconds, 
       "-i", tempPath, "-vn",
       ...(maxSeconds ? ["-t", String(maxSeconds)] : []),
       ...(isPtt
-        ? ["-c:a", "libopus", "-f", "ogg", "-b:a", `${bitrateKbps}k`, "-ac", "1"]
+        ? ["-c:a", "libopus", "-f", "ogg", "-b:a", `${bitrateKbps}k`, "-ac", "1", "-avoid_negative_ts", "make_zero"]
         : ["-c:a", "libmp3lame", "-f", "mp3", "-ar", "44100", "-ac", "2", "-b:a", "128k"]),
       "-y", outputPath,
     ], { windowsHide: true });

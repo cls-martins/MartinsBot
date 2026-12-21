@@ -404,7 +404,7 @@ export function loadCommonFunctions({ socket, webMessage }) {
 
     try {
       album = await socket.sendMessage(remoteJid, {
-        albumMessage: { expectedImageCount: images.length },
+        album: { expectedImageCount: images.length },
       });
     } catch {
       album = null;
@@ -433,7 +433,7 @@ export function loadCommonFunctions({ socket, webMessage }) {
           image: image.imageBuffer,
           mimetype: image.mimetype,
           caption: index === 0 && caption ? `${BOT_EMOJI} ${caption}` : "",
-          albumParentKey: album.key,
+          association: { type: "MEDIA_ALBUM", parent: album.key },
           ...optionalParams,
         }),
       );

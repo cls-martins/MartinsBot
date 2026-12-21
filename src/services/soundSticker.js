@@ -159,7 +159,7 @@ async function createWebp(videoPath, outputPath, duration) {
 
   for (const preset of presets) {
     await runFfmpeg([
-      "-t", duration.toFixed(3),
+      "-t", Math.min(duration, 9.9).toFixed(3),
       "-i", videoPath,
       "-an",
       "-c:v", "libwebp",
@@ -194,6 +194,7 @@ async function createOgg(videoPath, outputPath, duration) {
     "-c:a", "libopus",
     "-b:a", "64k",
     "-map_metadata", "-1",
+    "-avoid_negative_ts", "make_zero",
     "-f", "ogg",
     outputPath,
   ]);
@@ -491,7 +492,7 @@ export async function joinStickerWithAudio(
           // -loop na entrada não existe pro webp no ffmpeg dele; repete
           // o quadro único pelo filtro e corta na duração do áudio.
           "-vf",
-          `loop=loop=-1:size=1:start=0,${stickerFilter(10)},trim=duration=${duration.toFixed(3)},setpts=PTS-STARTPTS`,
+          `loop=loop=-1:size=1:start=0,${stickerFilter(10)},trim=duration=${Math.min(duration, 9.9).toFixed(3)},setpts=PTS-STARTPTS`,
           "-loop", "0",
           rawWebpPath,
         ],
