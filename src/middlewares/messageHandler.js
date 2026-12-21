@@ -90,7 +90,7 @@ export async function messageHandler(socket, webMessage) {
       await socket.sendMessage(
         remoteJid,
         {
-          text: `Você respondeu uma ${tipo} com um áudio de arquivo. Quer juntar o áudio com a figurinha? Escreva ${getPrefix(remoteJid)}juntar que eu mando ela com som.`,
+          text: `Você respondeu uma ${tipo} com um áudio de arquivo. Quer juntar o áudio com a figurinha?\n\nEscreva \`${getPrefix(remoteJid)}juntar\` que eu mando ela com som.`,
         },
         { quoted: webMessage },
       );
@@ -125,7 +125,7 @@ export async function messageHandler(socket, webMessage) {
       await socket.sendMessage(
         remoteJid,
         {
-          text: `Você respondeu um áudio de arquivo com uma ${tipo}. Quer juntar o áudio com a figurinha? Escreva ${getPrefix(remoteJid)}juntar que eu mando ela com som.`,
+          text: `Você respondeu um áudio de arquivo com uma ${tipo}. Quer juntar o áudio com a figurinha?\n\nEscreva \`${getPrefix(remoteJid)}juntar\` que eu mando ela com som.`,
         },
         { quoted: webMessage },
       );
