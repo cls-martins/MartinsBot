@@ -26,6 +26,7 @@ export function menuMessage(groupJid) {
 ┃
 ┠ ${prefix}cep
 ┠ ${prefix}pesquisa
+┠ ${prefix}pinterest
 ┃
 ┗════─「⚜️」─════`;
 }
