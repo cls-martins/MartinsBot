@@ -8,7 +8,8 @@ import { PREFIX } from "../../config.js";
 import { InvalidParameterError, WarningError } from "../../errors/index.js";
 import { podeUsarVisu } from "../../utils/viewOnceGuard.js";
 import { createSticker } from "../../services/sticker.js";
-import { createSoundSticker } from "../../services/soundSticker.js";
+import { createSoundSticker, videoTemSom } from "../../services/soundSticker.js";
+import { getRandomName } from "../../utils/index.js";
 
 const AUDIO_COMMANDS = new Set([
   "sticker-audio",
@@ -62,7 +63,7 @@ export default {
     "sound-sticker",
     "soundsticker",
   ],
-  usage: `${PREFIX}fig (imagem/gif/vídeo) ou ${PREFIX}fig audio (vídeo com som)`,
+  usage: `${PREFIX}fig (imagem/gif/vídeo)`,
   /**
    * @param {CommandHandleProps} paramsHandler
    */
@@ -83,19 +84,6 @@ export default {
 
     const wantsAudio = requestedAudio(paramsHandler);
 
-    if (wantsAudio) {
-      if (!isVideo) {
-        throw new InvalidParameterError(
-          `Responda a um vídeo com áudio ou use ${PREFIX}fig audio na legenda dele.`
-        );
-      }
-
-      await sendWaitReact();
-      await createSoundSticker(paramsHandler);
-      await sendSuccessReact();
-      return;
-    }
-
     if (!isImage && !isVideo) {
       throw new InvalidParameterError(
         `Você precisa marcar ou responder a uma imagem/gif/vídeo!`
@@ -103,13 +91,29 @@ export default {
     }
 
     await sendWaitReact();
-    await createSticker(paramsHandler);
-    await sendSuccessReact();
 
-    if (isVideo && reply) {
-      await reply(
-        `Quer que esse vídeo vire *figurinha com áudio*? Use *${PREFIX}fig audio* (ou *${PREFIX}stickeraudio*) no vídeo.`
+    // Um comando só: foto vira figurinha parada, vídeo com som vira
+    // figurinha com som, gif/vídeo sem som vira figurinha sem som.
+    let temSom = false;
+    if (isVideo) {
+      const videoPath = await paramsHandler.downloadVideo(
+        paramsHandler.webMessage,
+        getRandomName(),
       );
+      temSom = videoPath ? await videoTemSom(videoPath) : false;
     }
+
+    if (temSom) {
+      await createSoundSticker(paramsHandler);
+    } else {
+      await createSticker(paramsHandler);
+      if (wantsAudio && reply) {
+        await reply(
+          "⚠️ A figurinha foi sem som porque essa mídia não tem áudio."
+        );
+      }
+    }
+
+    await sendSuccessReact();
   },
 };

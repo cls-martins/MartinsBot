@@ -143,6 +143,21 @@ async function inspectVideo(filePath) {
   return { duration: Math.min(duration, MAX_SECONDS) };
 }
 
+/** O vídeo/gif tem faixa de áudio? Gif e vídeo mudo não têm. */
+export async function videoTemSom(filePath) {
+  try {
+    const { stdout } = await execFileAsync(
+      "ffprobe",
+      ["-v", "error", "-show_entries", "stream=codec_type", "-of", "json", filePath],
+      { maxBuffer: 4 * 1024 * 1024 }
+    );
+    const data = JSON.parse(stdout);
+    return (data.streams || []).some((stream) => stream.codec_type === "audio");
+  } catch {
+    return false;
+  }
+}
+
 function stickerFilter(fps) {
   return `fps=${fps},scale=350:350,format=rgba`;
 }
