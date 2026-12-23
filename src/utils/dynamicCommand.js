@@ -7,7 +7,7 @@
  * Além disso, o módulo lida com respostas automáticas, anti-link, auto-sticker e outras funcionalidades relacionadas a grupos.
  * Ele também captura erros durante a execução do comando e fornece mensagens de erro apropriadas para o usuário.
  */
-import { BOT_EMOJI, ONLY_GROUP_ID } from "../config.js";
+import { BOT_EMOJI, ONLY_GROUP_ID, OWNER_LID } from "../config.js";
 import {
   DangerError,
   InvalidParameterError,
@@ -157,7 +157,12 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     const isAuthorizedHelper =
       (isHelper(remoteJid, userLid) || isHelper(remoteJid, senderJid)) &&
       HELPER_ALLOWED.includes(command?.name);
-    const hasStandardPermission = await checkPermission({ type, ...paramsHandler });
+    let hasStandardPermission = await checkPermission({ type, ...paramsHandler });
+
+    // Planos é só do dono do bot: nem dono do grupo entra.
+    if (["planos", "adc"].includes(command?.name) && userLid !== OWNER_LID) {
+      hasStandardPermission = false;
+    }
 
     // Se for comando da pasta admin, permite se tiver a permissão normal OU se for um ajudante válido do grupo
     if (!hasStandardPermission && !isAuthorizedHelper && command?.name !== "ajudantes") {
