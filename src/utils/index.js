@@ -503,7 +503,7 @@ export function readMore() {
 }
 
 export function getRandomName(extension) {
-  const fileName = `takeshi_temp_${getRandomNumber(0, 999999)}`;
+  const fileName = `martins_temp_${getRandomNumber(0, 999999)}`;
 
   if (!extension) {
     return fileName.toString();
