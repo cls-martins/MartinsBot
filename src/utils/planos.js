@@ -154,3 +154,16 @@ export async function conferirPlanos(socket) {
 
   if (mudou) salvar(dados);
 }
+
+/** Todos os grupos onde o bot está, registrados ou não, ordenados por nome. */
+export async function listarTodosGrupos(socket) {
+  const todos = await socket.groupFetchAllParticipating().catch(() => ({}));
+  const registrados = ler().grupos;
+  return Object.values(todos)
+    .map((g) => ({
+      jid: g.id,
+      nome: g.subject || g.id,
+      registro: registrados[g.id] || null,
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+}

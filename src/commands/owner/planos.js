@@ -6,7 +6,7 @@ com o tempo de cada um. !planos on | off | lista
 import { PREFIX } from "../../config.js";
 import {
   formatarData,
-  listarGruposPlano,
+  listarTodosGrupos,
   planosAtivos,
   setPlanosAtivos,
 } from "../../utils/planos.js";
@@ -16,7 +16,7 @@ export default {
   description: "Liga/desliga o sistema de planos e lista os grupos.",
   commands: ["planos", "sistema-planos"],
   usage: `${PREFIX}planos on | off | lista`,
-  handle: async ({ args, sendReply, sendSuccessReply }) => {
+  handle: async ({ args, socket, sendReply, sendSuccessReply }) => {
     const opcao = args[0]?.toLowerCase();
 
     if (opcao === "on" || opcao === "off") {
@@ -28,18 +28,22 @@ export default {
       );
     }
 
-    const grupos = listarGruposPlano();
+    const grupos = await listarTodosGrupos(socket);
     if (!grupos.length) {
-      return await sendReply("Nenhum grupo registrado ainda.");
+      return await sendReply("O bot não está em nenhum grupo.");
     }
     const linhas = grupos
-      .map(
-        (g, i) =>
-          `┠ ${i + 1}. ${g.nome} — ${g.vitalicio ? "vitalício" : `até ${formatarData(g.expiraEm)}`}${g.desconto ? " 🎁" : ""}`,
-      )
+      .map((g, i) => {
+        const tempo = !g.registro
+          ? "sem registro"
+          : g.registro.vitalicio
+            ? "vitalício"
+            : `até ${formatarData(g.registro.expiraEm)}`;
+        return `┠ ${i + 1}. ${g.nome} — ${tempo}${g.registro?.desconto ? " 🎁" : ""}`;
+      })
       .join("\n");
     return await sendReply(
-      `╭══─「 Grupos e planos 」─══\n┃\n┠ Sistema: ${planosAtivos() ? "ativado" : "desativado"}\n┃\n${linhas}\n┃\n┠ Pra dar tempo a um grupo, use ${PREFIX}adc dentro dele.\n┗════─「⚜️」─════`,
+      `╭══─「 Grupos e planos 」─══\n┃\n┠ Sistema: ${planosAtivos() ? "ativado" : "desativado"}\n┃\n${linhas}\n┃\n┠ Pra dar tempo: ${PREFIX}adc 2 3 = 2 meses pro grupo 3 da lista.\n┠ ${PREFIX}adc v 3 = vitalício pro grupo 3.\n┗════─「⚜️」─════`,
     );
   },
 };
