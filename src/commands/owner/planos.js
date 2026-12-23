@@ -44,7 +44,7 @@ export default {
       })
       .join("\n");
     return await sendReply(
-      `╭══─「 Grupos e planos 」─══\n┃\n┠ Sistema: ${planosAtivos() ? "ativado" : "desativado"}\n┃\n${linhas}\n┃\n┠ Pra dar tempo: ${PREFIX}adc 2 3 = 2 meses pro grupo 3 da lista.\n┠ ${PREFIX}adc v 3 = vitalício pro grupo 3.\n┗════─「⚜️」─════`,
+      `╭══─「 Grupos e planos 」─══\n┃\n┠ Sistema: ${planosAtivos() ? "ativado" : "desativado"}\n┃\n${linhas}\n┃\n┠ Pra dar tempo: ${PREFIX}adc 2 3 = 2 meses pro grupo 3 da lista.\n┠ ${PREFIX}adc v 3 = vitalício pro grupo 3.\n┠ ${PREFIX}planos on liga o sistema pago, ${PREFIX}planos off desliga.\n┗════─「⚜️」─════`,
     );
   },
 };
