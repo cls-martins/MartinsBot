@@ -218,8 +218,8 @@ Configure o arquivo `planos.js` que está dentro da pasta `src`.
 É o sistema de planos do bot: quando ele entra num grupo, começa a contagem
 do tempo inicial. O comando `!plano` mostra os preços (2 meses R$ 5, 5 meses
 R$ 10, vitalício R$ 20), o código de indicação do grupo e leva o pagamento
-pro PV do bot. Quem resgata um código de indicação ganha desconto junto com
-quem indicou (2 meses por R$ 3 pra cada um). Uma semana antes de encerrar, o
+pro PV do bot. Quem resgata um código de indicação no PV do bot ganha desconto junto com
+quem indicou (só pro plano de 5 meses, R$ 8, e pro vitalício, R$ 15). Uma semana antes de encerrar, o
 bot avisa o dono no número configurado, com o nome do grupo e a data. No fim
 do tempo, se o dono não adicionar tempo com `!adc 2`, `!adc 5` ou `!adc v`
 (vitalício) dentro do grupo, o bot se despede e sai. O dono liga e desliga o
