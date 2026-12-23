@@ -58,8 +58,8 @@ export default {
 
     const precos = PLANOS.map((p) =>
       p.meses
-        ? `┠ ${p.meses} meses — R$ ${p.preco},00`
-        : `┠ ${p.nome} — R$ ${p.preco},00`,
+        ? `${p.meses} meses — R$ ${p.preco},00`
+        : `${p.nome} — R$ ${p.preco},00`,
     ).join("\n");
     const desconto = grupo.desconto
       ? `\n🎁 Desconto de indicação ativo: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00.\n`
@@ -70,7 +70,7 @@ export default {
     )}`;
 
     return await sendButtons({
-      text: `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ${tempo}\n┃\n${precos}\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto junto com vocês.\n┠ Pra resgatar, a pessoa manda no PV do bot:\n┠ \`!plano codigo ${grupo.codigo}\`\n┗════─「⚜️」─════\n${desconto}\n💳 Pra pagar, toque no botão e finalize no PV do bot.`,
+      text: `╭══─「 Plano do grupo 」─══\n\nGrupo: ${grupo.nome}\n${tempo}\n\n${precos}\n\nCódigo de indicação deste grupo: *${grupo.codigo}*\nCompartilhe o bot: quem resgatar seu código ganha desconto junto com vocês.\nPra resgatar, a pessoa manda no PV do bot:\n\n\`!plano codigo ${grupo.codigo}\`\n┗════─「 ⚜️ 」─════\n${desconto}\n💳 Para pagar, toque no botão e finalize no PV do bot.`,
       footer: "MartinsBot • Planos",
       interactiveButtons: [
         {
