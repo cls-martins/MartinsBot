@@ -2,7 +2,7 @@
 Plano do grupo: mostra quanto tempo resta, os preços e o
 código de indicação. O pedido é feito aqui no grupo e o
 pagamento é finalizado no PV do bot.
-Resgatar indicação: !plano codigo XXXXXX
+Resgatar indicação: no PV do bot, !plano codigo XXXXXX
 */
 
 import { PREFIX } from "../../config.js";
@@ -19,12 +19,38 @@ export default {
   name: "plano",
   description: "Mostra o plano do grupo e como renovar.",
   commands: ["plano", "planos-grupo"],
-  usage: `${PREFIX}plano ou ${PREFIX}plano codigo XXXXXX`,
+  usage: `${PREFIX}plano ou, no PV, ${PREFIX}plano codigo XXXXXX`,
   handle: async ({ fullArgs, remoteJid, socket, userLid, sendReply, sendSuccessReply }) => {
     const args = (fullArgs || "").trim().split(/\s+/).filter(Boolean);
+
+    if (!planosAtivos()) {
+      return await sendReply("O sistema de planos está desativado no momento.");
+    }
+
+    // No PV do bot é onde o código de indicação é resgatado:
+    // gera tráfego pro PV e os dois lados ganham o desconto.
     if (!remoteJid.endsWith("@g.us")) {
-      // No PV do bot é onde o código de indicação é resgatado.
-      if (grupo.vitalicio) {
+      if (args[0]?.toLowerCase() === "codigo" && args[1]) {
+        const indicou = resgatarCodigoPessoa(userLid, args[1]);
+        if (!indicou) {
+          return await sendReply("❌ Código inválido. Confira e tente de novo.");
+        }
+        return await sendSuccessReply(
+          `🎉 Código resgatado! Você ganhou desconto: ${DESCONTO_INDICACAO.meses} meses de MartinsBot por R$ ${DESCONTO_INDICACAO.preco},00 no grupo que você adicionar o bot. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.`,
+        );
+      }
+      return await sendReply(
+        "Pra resgatar um código de indicação, mande aqui no PV:\n`!plano codigo XXXXXX`\n\nPra ver o plano de um grupo, use !plano dentro dele.",
+      );
+    }
+
+    const nome = await socket
+      .groupMetadata(remoteJid)
+      .then((m) => m.subject)
+      .catch(() => null);
+    const grupo = getGrupoPlano(remoteJid) || registrarGrupo(remoteJid, nome);
+
+    if (grupo.vitalicio) {
       return await sendReply(
         `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto.\n┠ Pra resgatar, a pessoa manda no PV do bot:\n┠ \`!plano codigo ${grupo.codigo}\`\n┗════─「⚜️」─════`,
       );
