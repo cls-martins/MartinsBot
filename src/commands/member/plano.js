@@ -44,6 +44,15 @@ export default {
       );
     }
 
+    if (args[0]?.toLowerCase() === "compartilhar") {
+      const grupoAtual = getGrupoPlano(remoteJid);
+      if (grupoAtual) {
+        return await sendReply(
+          `⚜️ *MartinsBot no teu grupo!*\n\nQuer o bot de figurinhas, áudios, IA e muito mais no teu grupo? Chama no PV do bot e manda esse código pra ganhar desconto:\n\n\`!plano codigo ${grupoAtual.codigo}\`\n\nCom o código, o plano de ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.\n\n👉 https://wa.me/${NUMERO_BOT}?text=${encodeURIComponent(`!plano codigo ${grupoAtual.codigo}`)}`,
+        );
+      }
+    }
+
     const nome = await socket
       .groupMetadata(remoteJid)
       .then((m) => m.subject)
@@ -52,7 +61,7 @@ export default {
 
     if (grupo.vitalicio) {
       return await sendReply(
-        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto.\n┠ Pra resgatar, a pessoa manda no PV do bot:\n┠ \`!plano codigo ${grupo.codigo}\`\n┗════─「⚜️」─════`,
+        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot e ganhe desconto junto com seu amigo(a).\n┗════─「⚜️」─════`,
       );
     }
 
@@ -70,7 +79,7 @@ export default {
     )}`;
 
     return await sendButtons({
-      text: `╭══─「 Plano do grupo 」─══\n\nGrupo: ${grupo.nome}\n${tempo}\n\n${precos}\n\nCódigo de indicação deste grupo: *${grupo.codigo}*\nCompartilhe o bot: quem resgatar seu código ganha desconto junto com vocês.\nPra resgatar, a pessoa manda no PV do bot:\n\n\`!plano codigo ${grupo.codigo}\`\n┗════─「 ⚜️ 」─════\n${desconto}\n💳 Para pagar, toque no botão e finalize no PV do bot.`,
+      text: `╭══─「 Plano do grupo 」─══\n\nGrupo: ${grupo.nome}\n${tempo}\n\n${precos}\n\nCódigo de indicação deste grupo: *${grupo.codigo}*\nCompartilhe o bot e ganhe desconto junto com seu amigo(a).\n┗════─「 ⚜️ 」─════\n${desconto}\n💳 Para pagar, toque no botão e finalize no PV do bot.`,
       footer: "MartinsBot • Planos",
       interactiveButtons: [
         {
@@ -78,6 +87,13 @@ export default {
           buttonParamsJson: {
             display_text: "Finalizar no PV do bot",
             url: link,
+          },
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: {
+            display_text: "Compartilhar",
+            id: `${PREFIX}plano compartilhar`,
           },
         },
       ],
