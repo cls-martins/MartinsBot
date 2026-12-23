@@ -22,7 +22,6 @@ export default {
   usage: `${PREFIX}plano ou ${PREFIX}plano codigo XXXXXX`,
   handle: async ({ fullArgs, remoteJid, socket, userLid, sendReply, sendSuccessReply }) => {
     const args = (fullArgs || "").trim().split(/\s+/).filter(Boolean);
-    const args = (fullArgs || "").trim().split(/\s+/).filter(Boolean);
     if (!remoteJid.endsWith("@g.us")) {
       // No PV do bot é onde o código de indicação é resgatado.
       if (grupo.vitalicio) {
