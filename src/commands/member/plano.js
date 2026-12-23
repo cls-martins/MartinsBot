@@ -48,7 +48,7 @@ export default {
       const grupoAtual = getGrupoPlano(remoteJid);
       if (grupoAtual) {
         return await sendReply(
-          `⚜️ *MartinsBot no teu grupo!*\n\nQuer o bot de figurinhas, áudios, IA e muito mais no teu grupo? Chama no PV do bot e manda esse código pra ganhar desconto:\n\n\`!plano codigo ${grupoAtual.codigo}\`\n\nCom o código, o plano de ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.\n\n👉 https://wa.me/${NUMERO_BOT}?text=${encodeURIComponent(`!plano codigo ${grupoAtual.codigo}`)}`,
+          `⚜️ MartinsBot no seu grupo!\n\nQuer ter um bot de figurinhas, áudios, IA, brincadeiras e muito mais no seu grupo? Mande o codigo abaixo para o numero: +55 85 9858-3136 e ganhe desconto!\n\n\`codigo: ${grupoAtual.codigo}\`\n\n👉 É só mandar essa linha no PV do bot que ele reconhece o código, ativa teu desconto na hora e já te mostra os planos pra finalizar.`,
         );
       }
     }

@@ -178,6 +178,42 @@ export async function onMessage({ socket, event, startProcess }) {
         return;
       }
 
+      // Mensagem encaminhada: "codigo: XXXXXX". O bot separa o
+      // código do resto, ativa o desconto e continua a venda.
+      const codigoEncaminhado = texto.match(/^codigo:\s*([A-Za-z0-9]{6})$/i);
+      if (codigoEncaminhado) {
+        const indicou = resgatarCodigoPessoa(remetente, codigoEncaminhado[1]);
+        if (!indicou) {
+          await socket.sendMessage(remoteJid, {
+            text: "❌ Esse código não existe. Confere as letras e manda de novo no formato:\n`codigo: XXXXXX`",
+          });
+          return;
+        }
+        const commonFunctions = loadCommonFunctions({ socket, webMessage });
+        await commonFunctions.sendList({
+          text: `🎉 Código ativado! Você ganhou desconto no MartinsBot, e o grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nEscolhe o plano na lista abaixo pra finalizar:\n\n🎁 Com teu desconto: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
+          title: "Planos do MartinsBot",
+          footer: "MartinsBot • Planos",
+          buttonText: "Escolher plano",
+          sections: [
+            {
+              title: "Planos",
+              rows: PLANOS.map((plano) => ({
+                title: plano.meses
+                  ? `${plano.meses} meses — R$ ${plano.preco},00`
+                  : `${plano.nome} — R$ ${plano.preco},00`,
+                description: plano.meses
+                  ? `O bot fica ${plano.meses} meses no grupo`
+                  : "O bot fica pra sempre no grupo",
+                rowId: `!plano escolher ${plano.meses || "v"}|novo grupo`,
+              })),
+            },
+          ],
+          viewOnce: true,
+        });
+        return;
+      }
+
       const resgate = texto.match(/^!plano\s+codigo\s+(\S+)$/i);
       if (resgate) {
         const indicou = resgatarCodigoPessoa(remetente, resgate[1]);
