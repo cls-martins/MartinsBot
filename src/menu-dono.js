@@ -29,6 +29,8 @@ export function menuMessage(groupJid) {
 ┠ ${prefix}set-menu-image
 ┠ ${prefix}set-prefix
 ┠ ${prefix}update
+┠ ${prefix}planos
+┠ ${prefix}adc
 ┃
 ┗════─「⚜️」─════`;
 }

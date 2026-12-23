@@ -213,6 +213,25 @@ export default {
   commands: ["feedback", "reportar", "bug", "report", "sugestao"],
   usage: `${PREFIX}reportar <sua mensagem / descrição do erro>`,
 ```
+Configure o arquivo `planos.js` que está dentro da pasta `src`.
+
+É o sistema de planos do bot: quando ele entra num grupo, começa a contagem
+do tempo inicial. O comando `!plano` mostra os preços (2 meses R$ 5, 5 meses
+R$ 10, vitalício R$ 20), o código de indicação do grupo e leva o pagamento
+pro PV do bot. Quem resgata um código de indicação ganha desconto junto com
+quem indicou (2 meses por R$ 3 pra cada um). Uma semana antes de encerrar, o
+bot avisa o dono no número configurado, com o nome do grupo e a data. No fim
+do tempo, se o dono não adicionar tempo com `!adc 2`, `!adc 5` ou `!adc v`
+(vitalício) dentro do grupo, o bot se despede e sai. O dono liga e desliga o
+sistema com `!planos on` / `!planos off` e lista os grupos com `!planos lista`.
+
+```js
+// Número do dono, com DDI e DDD, só números.
+// Ajeite esse número: é pra ele que o bot avisa o vencimento dos planos
+// e é no PV dele que o pagamento é finalizado.
+export const NUMERO_DONO = "558881924454";
+```
+
 Você pode apagar os arquivos `biocard.js`, `cinema.js` e `newgen.js` que estão configurados como parceiros
 em `src\commands\member`
 

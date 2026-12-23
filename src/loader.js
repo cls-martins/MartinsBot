@@ -24,6 +24,12 @@ import {
 } from "./utils/audioSticker.js";
 import { resolveStealthRetry } from "./utils/stealthRetry.js";
 import {
+  conferirPlanos,
+  planosAtivos,
+  registrarGrupo,
+} from "./utils/planos.js";
+import { TEMPO_INICIAL_DIAS } from "./planos.js";
+import {
   attachViewOncePending,
   hasMediaLocation,
   hasUsableMediaKey,
@@ -192,6 +198,29 @@ export function load(socket) {
     for (const participant of event.participants || []) {
       const jid = participant?.id || participant;
 
+      // O próprio bot entrou no grupo: começa a contagem do plano
+      // e avisa como funciona.
+      const numeroBot = String(socket.user?.id || "").replace(/[^0-9]/g, "");
+      const lidBot = String(socket.user?.lid || "").replace(/[^0-9]/g, "");
+      const numeroParticipante = String(jid || "").replace(/[^0-9]/g, "");
+      if (
+        event.action === "add" &&
+        planosAtivos() &&
+        numeroParticipante &&
+        (numeroParticipante === numeroBot || numeroParticipante === lidBot)
+      ) {
+        safeEventHandler(async () => {
+          const nome = await socket
+            .groupMetadata(event.id)
+            .then((m) => m.subject)
+            .catch(() => null);
+          registrarGrupo(event.id, nome);
+          await socket.sendMessage(event.id, {
+            text: `⚜️ Olá! Sou o MartinsBot. Vocês têm ${TEMPO_INICIAL_DIAS} dias pra testar. Pra ver os planos e renovar, qualquer pessoa do grupo pode usar o comando ${getPrefix(event.id)}plano.`,
+          });
+        }, "planos");
+      }
+
       safeEventHandler(async () => {
         await customMiddleware({
           socket,
@@ -211,6 +240,10 @@ export function load(socket) {
       }, "group");
     }
   });
+
+  // Planos: confere vencimentos de hora em hora.
+  conferirPlanos(socket).catch(() => {});
+  setInterval(() => conferirPlanos(socket).catch(() => {}), 60 * 60 * 1000);
 
   process.on("uncaughtException", (error) => {
     if (badMacHandler.handleError(error, "uncaughtException")) {

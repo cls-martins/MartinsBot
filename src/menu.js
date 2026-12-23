@@ -53,6 +53,7 @@ export function menuMessage(groupJid) {
 ╭══─「 Principal 」─══
 ┃
 ┠ ${prefix}denunciar
+┠ ${prefix}plano
 ┠ Denúncias de membros diferentes
 ┠ banem o denunciado do grupo
 ┃
