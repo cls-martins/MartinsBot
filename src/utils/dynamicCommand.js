@@ -161,6 +161,15 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
     // Se for comando da pasta admin, permite se tiver a permissão normal OU se for um ajudante válido do grupo
     if (!hasStandardPermission && !isAuthorizedHelper && command?.name !== "ajudantes") {
+      // Membro confunde !planos (do dono) com !plano (do grupo):
+      // mostra a mensagem do plano do grupo em vez do erro.
+      if (command?.name === "planos") {
+        const { default: plano } = await import(
+          "../commands/member/plano.js"
+        );
+        await plano.handle(paramsHandler);
+        return;
+      }
       await sendErrorReply(
         "Você não tem permissão para executar este comando!"
       );

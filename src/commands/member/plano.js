@@ -45,6 +45,12 @@ export default {
       );
     }
 
+    if (grupo.vitalicio) {
+      return await sendReply(
+        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto.\n┗════─「⚜️」─════`,
+      );
+    }
+
     const precos = PLANOS.map((p) =>
       p.meses
         ? `┠ ${p.meses} meses — R$ ${p.preco},00`
@@ -53,9 +59,7 @@ export default {
     const desconto = grupo.desconto
       ? `\n🎁 Desconto de indicação ativo: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00.\n`
       : "";
-    const tempo = grupo.vitalicio
-      ? "♾️ Plano vitalício ativo."
-      : `⏳ O bot fica neste grupo até ${formatarData(grupo.expiraEm)}.`;
+    const tempo = `⏳ O bot fica neste grupo até ${formatarData(grupo.expiraEm)}.`;
     const link = `https://wa.me/${NUMERO_DONO}?text=${encodeURIComponent(
       `Quero renovar o plano do MartinsBot do grupo "${grupo.nome}".`,
     )}`;
