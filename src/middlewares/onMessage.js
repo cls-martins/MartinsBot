@@ -24,6 +24,8 @@ import { handleAfkReferences } from "./afkHandler.js";
 import { customMiddleware } from "./customMiddleware.js";
 import { messageHandler } from "./messageHandler.js";
 import { handleAntiPhotoSpam } from "../utils/antiPhotoSpam.js";
+import { DESCONTO_INDICACAO, PLANOS } from "../planos.js";
+import { planosAtivos, resgatarCodigoPessoa } from "../utils/planos.js";
 
 function normalizeId(jid) {
   if (!jid) return "";
@@ -106,7 +108,72 @@ export async function onMessage({ socket, event, startProcess }) {
   }
 
   try {
+    // PV do bot: só a recepção do plano. Quem chega com a mensagem
+    // pronta do botão ou resgatando código é atendido; o resto
+    // (prefixo, "bot", comandos) continua ignorado, sem bagunça.
+    // Exceção: o dono, com !planos e !adc.
     if (!webMessage?.key?.remoteJid?.endsWith("@g.us")) {
+      const remoteJid = webMessage?.key?.remoteJid || "";
+      if (
+        webMessage?.key?.fromMe ||
+        !(remoteJid.endsWith("@s.whatsapp.net") || remoteJid.endsWith("@lid"))
+      ) {
+        return;
+      }
+      const msg = unwrapMessage(webMessage.message);
+      const texto = (
+        msg?.conversation ||
+        msg?.extendedTextMessage?.text ||
+        ""
+      ).trim();
+      const remetente = remoteJid;
+
+      if (
+        remetente === OWNER_LID &&
+        /^!(planos|adc)\b/i.test(texto)
+      ) {
+        const commonFunctions = loadCommonFunctions({ socket, webMessage });
+        if (commonFunctions) {
+          await dynamicCommand(commonFunctions, startProcess);
+        }
+        return;
+      }
+
+      if (!planosAtivos()) return;
+
+      const resgate = texto.match(/^!plano\s+codigo\s+(\S+)$/i);
+      if (resgate) {
+        const indicou = resgatarCodigoPessoa(remetente, resgate[1]);
+        await socket.sendMessage(remoteJid, {
+          text: indicou
+            ? `🎉 Código resgatado! Você ganhou desconto no MartinsBot: plano de ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00, no grupo que você adicionar o bot. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.`
+            : "❌ Código inválido. Confira e tente de novo.",
+        });
+        return;
+      }
+
+      if (/^!plano$/i.test(texto)) {
+        await socket.sendMessage(remoteJid, {
+          text: "Pra resgatar um código de indicação, mande aqui no PV:\n`!plano codigo XXXXXX`\n\nPra ver o plano de um grupo, use !plano dentro dele.",
+        });
+        return;
+      }
+
+      const pedido = texto.match(
+        /^Quero renovar o plano do MartinsBot do grupo "(.+)"\.?$/i,
+      );
+      if (pedido) {
+        const precos = PLANOS.map((p) =>
+          p.meses
+            ? `${p.meses} meses — R$ ${p.preco},00`
+            : `${p.nome} — R$ ${p.preco},00`,
+        ).join("\n");
+        await socket.sendMessage(remoteJid, {
+          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nOs planos são:\n${precos}\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.\n\nMe diz qual plano tu quer que eu finalizo contigo por aqui.`,
+        });
+        return;
+      }
+
       return;
     }
 
