@@ -5,8 +5,13 @@ quando o plano de um grupo está perto de encerrar, e é no PV
 desse número que o pagamento é finalizado.
 */
 
-// Número do dono, com DDI e DDD, só números.
+// Número do dono, com DDI e DDD, só números. É pra ele que o
+// bot avisa quando um plano está perto de encerrar.
 export const NUMERO_DONO = "558881924454";
+
+// Número do bot, com DDI e DDD, só números. É pro PV dele que
+// as pessoas são direcionadas pra finalizar o pagamento.
+export const NUMERO_BOT = "558598583136";
 
 // Planos: meses e preço em reais. Vitalício não encerra.
 export const PLANOS = [
