@@ -15,7 +15,7 @@ import {
   unmuteMember,
 } from "../utils/database.js";
 import { dynamicCommand } from "../utils/dynamicCommand.js";
-import { isAtLeastMinutesInPast } from "../utils/index.js";
+import { getInteractiveResponseId, isAtLeastMinutesInPast } from "../utils/index.js";
 import { loadCommonFunctions } from "../utils/loadCommonFunctions.js";
 import { errorLog, infoLog } from "../utils/logger.js";
 import { recordMessageEnvelope } from "../utils/messageEnvelopeRegistry.js";
@@ -24,7 +24,7 @@ import { handleAfkReferences } from "./afkHandler.js";
 import { customMiddleware } from "./customMiddleware.js";
 import { messageHandler } from "./messageHandler.js";
 import { handleAntiPhotoSpam } from "../utils/antiPhotoSpam.js";
-import { DESCONTO_INDICACAO, PLANOS } from "../planos.js";
+import { DESCONTO_INDICACAO, NUMERO_DONO, PLANOS } from "../planos.js";
 import { planosAtivos, resgatarCodigoPessoa } from "../utils/planos.js";
 
 function normalizeId(jid) {
@@ -122,6 +122,7 @@ export async function onMessage({ socket, event, startProcess }) {
       }
       const msg = unwrapMessage(webMessage.message);
       const texto = (
+        getInteractiveResponseId(webMessage.message) ||
         msg?.conversation ||
         msg?.extendedTextMessage?.text ||
         ""
@@ -159,17 +160,48 @@ export async function onMessage({ socket, event, startProcess }) {
         return;
       }
 
+      const escolha = texto.match(/^!plano escolher (2|5|v)\|(.+)$/i);
+      if (escolha) {
+        const rotulo =
+          escolha[1].toLowerCase() === "v"
+            ? "vitalício"
+            : `${escolha[1]} meses`;
+        await socket.sendMessage(remoteJid, {
+          text: `✅ Plano de ${rotulo} escolhido pro grupo "${escolha[2]}".\n\n⏳ Aguarda um momento: a chave Pix será enviada em breve por aqui pra finalizar o pagamento.`,
+        });
+        await socket
+          .sendMessage(`${NUMERO_DONO}@s.whatsapp.net`, {
+            text: `💳 Pedido de plano: ${rotulo} pro grupo "${escolha[2]}". A pessoa está no PV do bot esperando a chave Pix.`,
+          })
+          .catch(() => {});
+        return;
+      }
+
       const pedido = texto.match(
         /^Quero renovar o plano do MartinsBot do grupo "(.+)"\.?$/i,
       );
       if (pedido) {
-        const precos = PLANOS.map((p) =>
-          p.meses
-            ? `${p.meses} meses — R$ ${p.preco},00`
-            : `${p.nome} — R$ ${p.preco},00`,
-        ).join("\n");
-        await socket.sendMessage(remoteJid, {
-          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nOs planos são:\n${precos}\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.\n\nMe diz qual plano tu quer que eu finalizo contigo por aqui.`,
+        const commonFunctions = loadCommonFunctions({ socket, webMessage });
+        await commonFunctions.sendList({
+          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano na lista abaixo:\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
+          title: "Planos do MartinsBot",
+          footer: "MartinsBot • Planos",
+          buttonText: "Escolher plano",
+          sections: [
+            {
+              title: "Planos",
+              rows: PLANOS.map((plano) => ({
+                title: plano.meses
+                  ? `${plano.meses} meses — R$ ${plano.preco},00`
+                  : `${plano.nome} — R$ ${plano.preco},00`,
+                description: plano.meses
+                  ? `O bot fica ${plano.meses} meses no grupo`
+                  : "O bot fica pra sempre no grupo",
+                rowId: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
+              })),
+            },
+          ],
+          viewOnce: true,
         });
         return;
       }
