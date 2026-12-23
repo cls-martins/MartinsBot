@@ -20,9 +20,9 @@ export const PLANOS = [
   { meses: null, preco: 20, nome: "Vitalício" },
 ];
 
-// Indicação: quem indica e quem resgata o código pagam esse
-// preço pelo plano de 2 meses.
-export const DESCONTO_INDICACAO = { meses: 2, preco: 3 };
+// Indicação: o código só serve pro plano de 5 meses e pro
+// vitalício, com esses preços pra quem indica e quem resgata.
+export const DESCONTO_INDICACAO = { meses: 5, preco: 8, vitalicio: 15 };
 
 // Dias que o bot fica num grupo novo antes de precisar de plano.
 export const TEMPO_INICIAL_DIAS = 7;

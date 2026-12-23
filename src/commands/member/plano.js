@@ -36,7 +36,7 @@ export default {
           return await sendReply("❌ Código inválido. Confira e tente de novo.");
         }
         return await sendSuccessReply(
-          `🎉 Código resgatado! Você ganhou desconto: ${DESCONTO_INDICACAO.meses} meses de MartinsBot por R$ ${DESCONTO_INDICACAO.preco},00 no grupo que você adicionar o bot. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.`,
+          `🎉 Código resgatado! Você ganhou desconto no MartinsBot: plano de ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00, no grupo que você adicionar o bot. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.`,
         );
       }
       return await sendReply(
@@ -62,7 +62,7 @@ export default {
         : `${p.nome} — R$ ${p.preco},00`,
     ).join("\n");
     const desconto = grupo.desconto
-      ? `\n🎁 Desconto de indicação ativo: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00.\n`
+      ? `\n🎁 Desconto de indicação ativo: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.\n`
       : "";
     const tempo = `⏳ O bot fica neste grupo até ${formatarData(grupo.expiraEm)}.`;
     const link = `https://wa.me/${NUMERO_BOT}?text=${encodeURIComponent(

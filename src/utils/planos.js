@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   AVISO_DIAS_ANTES,
+  DESCONTO_INDICACAO,
   NUMERO_DONO,
   GRACA_ATE,
   TEMPO_INICIAL_DIAS,
@@ -171,7 +172,7 @@ export async function conferirPlanos(socket) {
         .catch(() => {});
       await socket
         .sendMessage(jid, {
-          text: `⚠️ O plano do MartinsBot neste grupo encerra em ${formatarData(grupo.expiraEm)}. Pra renovar, qualquer pessoa pode usar o comando\n\`!plano\`.`,
+          text: `⚠️ O plano do MartinsBot neste grupo encerra em ${formatarData(grupo.expiraEm)}. Pra renovar, qualquer pessoa pode usar o comando\n\`!plano\`.\n\n🎁 Lembrando: o código de indicação só serve pro plano de ${DESCONTO_INDICACAO.meses} meses, que sai por R$ ${DESCONTO_INDICACAO.preco},00, e pro vitalício, que sai por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
         })
         .catch(() => {});
     }
