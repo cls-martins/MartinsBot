@@ -20,7 +20,8 @@ export default {
   description: "Mostra o plano do grupo e como renovar.",
   commands: ["plano", "planos-grupo"],
   usage: `${PREFIX}plano ou ${PREFIX}plano codigo XXXXXX`,
-  handle: async ({ args, remoteJid, socket, sendReply, sendSuccessReply }) => {
+  handle: async ({ fullArgs, remoteJid, socket, sendReply, sendSuccessReply }) => {
+    const args = (fullArgs || "").trim().split(/\s+/).filter(Boolean);
     if (!remoteJid.endsWith("@g.us")) {
       return await sendReply("Use esse comando dentro do grupo.");
     }

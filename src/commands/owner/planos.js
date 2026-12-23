@@ -16,7 +16,8 @@ export default {
   description: "Liga/desliga o sistema de planos e lista os grupos.",
   commands: ["planos", "sistema-planos"],
   usage: `${PREFIX}planos on | off | lista`,
-  handle: async ({ args, socket, sendReply, sendSuccessReply }) => {
+  handle: async ({ fullArgs, socket, sendReply, sendSuccessReply }) => {
+    const args = (fullArgs || "").trim().split(/\s+/).filter(Boolean);
     const opcao = args[0]?.toLowerCase();
 
     if (opcao === "on" || opcao === "off") {

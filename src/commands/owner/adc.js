@@ -17,7 +17,8 @@ export default {
   description: "Adiciona tempo de plano ao grupo.",
   commands: ["adc", "adicionar-tempo"],
   usage: `${PREFIX}adc 2 | 5 | v`,
-  handle: async ({ args, remoteJid, socket, sendSuccessReply }) => {
+  handle: async ({ fullArgs, remoteJid, socket, sendSuccessReply }) => {
+    const args = (fullArgs || "").trim().split(/\s+/).filter(Boolean);
     const valor = args[0]?.toLowerCase();
     const meses =
       valor === "v" || valor === "vitalicio" ? null : Number.parseInt(valor, 10);
