@@ -171,7 +171,7 @@ export async function conferirPlanos(socket) {
         .catch(() => {});
       await socket
         .sendMessage(jid, {
-          text: `⚠️ O plano do MartinsBot neste grupo encerra em ${formatarData(grupo.expiraEm)}. Pra renovar, qualquer pessoa pode usar o comando\n`!plano`.`,
+          text: `⚠️ O plano do MartinsBot neste grupo encerra em ${formatarData(grupo.expiraEm)}. Pra renovar, qualquer pessoa pode usar o comando\n\`!plano\`.`,
         })
         .catch(() => {});
     }
