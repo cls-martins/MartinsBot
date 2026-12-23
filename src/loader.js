@@ -25,6 +25,7 @@ import {
 import { resolveStealthRetry } from "./utils/stealthRetry.js";
 import {
   conferirPlanos,
+  pessoaTemDesconto,
   planosAtivos,
   registrarGrupo,
 } from "./utils/planos.js";
@@ -214,7 +215,7 @@ export function load(socket) {
             .groupMetadata(event.id)
             .then((m) => m.subject)
             .catch(() => null);
-          registrarGrupo(event.id, nome);
+          registrarGrupo(event.id, nome, pessoaTemDesconto(event.author));
           await socket.sendMessage(event.id, {
             text: `⚜️ Olá! Sou o MartinsBot. Vocês têm ${TEMPO_INICIAL_DIAS} dias pra testar. Pra ver os planos e renovar, qualquer pessoa do grupo pode usar o comando ${getPrefix(event.id)}plano.`,
           });

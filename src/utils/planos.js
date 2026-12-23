@@ -20,7 +20,7 @@ function ler() {
   try {
     return JSON.parse(fs.readFileSync(ARQUIVO, "utf8"));
   } catch {
-    return { ativo: true, grupos: {}, codigos: {} };
+    return { ativo: true, grupos: {}, codigos: {}, pessoas: {} };
   }
 }
 
@@ -56,7 +56,7 @@ function gerarCodigo(dados) {
 }
 
 /** Registra o grupo quando o bot entra e começa a contagem. */
-export function registrarGrupo(remoteJid, nome) {
+export function registrarGrupo(remoteJid, nome, desconto = false) {
   const dados = ler();
   if (dados.grupos[remoteJid]) {
     if (nome) dados.grupos[remoteJid].nome = nome;
@@ -69,7 +69,7 @@ export function registrarGrupo(remoteJid, nome) {
     entrouEm: Date.now(),
     expiraEm: Date.now() + TEMPO_INICIAL_DIAS * DIA,
     vitalicio: false,
-    desconto: false,
+    desconto,
     avisado: false,
     codigo,
   };
@@ -191,4 +191,21 @@ export async function listarTodosGrupos(socket) {
       registro: registrados[g.id] || null,
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
+/** Resgate no PV do bot: a pessoa ganha o desconto pra adicionar
+ * o bot num grupo, e o grupo que indicou ganha junto. */
+export function resgatarCodigoPessoa(userLid, codigo) {
+  const dados = ler();
+  const donoDoCodigo = dados.codigos[String(codigo || "").toUpperCase()];
+  if (!donoDoCodigo || !userLid) return null;
+  dados.pessoas = dados.pessoas || {};
+  dados.pessoas[userLid] = true;
+  if (dados.grupos[donoDoCodigo]) dados.grupos[donoDoCodigo].desconto = true;
+  salvar(dados);
+  return dados.grupos[donoDoCodigo];
+}
+
+export function pessoaTemDesconto(userLid) {
+  return Boolean(userLid && ler().pessoas?.[userLid]);
 }
