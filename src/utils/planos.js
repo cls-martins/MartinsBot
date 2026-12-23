@@ -9,6 +9,7 @@ import path from "node:path";
 import {
   AVISO_DIAS_ANTES,
   NUMERO_DONO,
+  TEMPO_GRACA_DIAS,
   TEMPO_INICIAL_DIAS,
 } from "../planos.js";
 
@@ -121,6 +122,30 @@ export function formatarData(ts) {
 export async function conferirPlanos(socket) {
   if (!planosAtivos()) return;
   const dados = ler();
+
+  // Primeira vez com o sistema de planos: os grupos onde o bot já
+  // estava entram com prazo de graça, sem aviso imediato. O aviso
+  // de 1 semana sai quando faltar 1 semana, como nos outros.
+  if (!dados.existentesRegistrados) {
+    const todos = await socket.groupFetchAllParticipating().catch(() => ({}));
+    for (const grupo of Object.values(todos)) {
+      if (!dados.grupos[grupo.id]) {
+        const codigo = gerarCodigo(dados);
+        dados.grupos[grupo.id] = {
+          nome: grupo.subject || grupo.id,
+          entrouEm: Date.now(),
+          expiraEm: Date.now() + TEMPO_GRACA_DIAS * DIA,
+          vitalicio: false,
+          desconto: false,
+          avisado: false,
+          codigo,
+        };
+        dados.codigos[codigo] = grupo.id;
+      }
+    }
+    dados.existentesRegistrados = true;
+    salvar(dados);
+  }
   let mudou = false;
 
   for (const [jid, grupo] of Object.entries(dados.grupos)) {
