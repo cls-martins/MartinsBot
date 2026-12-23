@@ -48,7 +48,7 @@ export default {
 
     if (grupo.vitalicio) {
       return await sendReply(
-        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto.\n┗════─「⚜️」─════`,
+        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto.\n┠ Pra resgatar um código, no outro grupo mandem:\n┠ \`!plano codigo ${grupo.codigo}\`\n┗════─「⚜️」─════`,
       );
     }
 
@@ -66,7 +66,7 @@ export default {
     )}`;
 
     return await sendReply(
-      `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ${tempo}\n┃\n${precos}\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto junto com vocês.\n┗════─「⚜️」─════\n${desconto}\n💳 Pra pagar, finalize no PV do bot:\n${link}`,
+      `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ${tempo}\n┃\n${precos}\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot: quem resgatar seu código ganha desconto junto com vocês.\n┠ Pra resgatar um código, no outro grupo mandem:\n┠ \`!plano codigo ${grupo.codigo}\`\n┗════─「⚜️」─════\n${desconto}\n💳 Pra pagar, finalize no PV do bot:\n${link}`,
     );
   },
 };
