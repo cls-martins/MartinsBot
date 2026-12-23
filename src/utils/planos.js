@@ -9,7 +9,7 @@ import path from "node:path";
 import {
   AVISO_DIAS_ANTES,
   NUMERO_DONO,
-  TEMPO_GRACA_DIAS,
+  GRACA_ATE,
   TEMPO_INICIAL_DIAS,
 } from "../planos.js";
 
@@ -134,7 +134,7 @@ export async function conferirPlanos(socket) {
         dados.grupos[grupo.id] = {
           nome: grupo.subject || grupo.id,
           entrouEm: Date.now(),
-          expiraEm: Date.now() + TEMPO_GRACA_DIAS * DIA,
+          expiraEm: new Date(GRACA_ATE).getTime() + 7 * DIA,
           vitalicio: false,
           desconto: false,
           avisado: false,

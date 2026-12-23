@@ -23,9 +23,10 @@ export const DESCONTO_INDICACAO = { meses: 2, preco: 3 };
 export const TEMPO_INICIAL_DIAS = 7;
 
 // Grupos que já tinham o bot quando o sistema de planos chegou:
-// entram com esse prazo pra dar tempo de configurar. O aviso de
-// 1 semana sai no meio dele.
-export const TEMPO_GRACA_DIAS = 14;
+// silêncio até essa data/hora pra dar tempo de configurar. Depois
+// dela, quem não foi configurado recebe o aviso de 1 semana e sai
+// 7 dias depois do aviso.
+export const GRACA_ATE = "2026-12-23T20:00:00-03:00";
 
 // Avisar o dono quantos dias antes do plano encerrar.
 export const AVISO_DIAS_ANTES = 7;
