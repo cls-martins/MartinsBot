@@ -25,7 +25,14 @@ import { customMiddleware } from "./customMiddleware.js";
 import { messageHandler } from "./messageHandler.js";
 import { handleAntiPhotoSpam } from "../utils/antiPhotoSpam.js";
 import { DESCONTO_INDICACAO, NUMERO_DONO, PLANOS } from "../planos.js";
-import { planosAtivos, resgatarCodigoPessoa } from "../utils/planos.js";
+import {
+  pessoaTemDesconto,
+  planosAtivos,
+  resgatarCodigoPessoa,
+} from "../utils/planos.js";
+
+// Quem clicou em "tenho código" na lista e está devendo o código.
+const aguardandoCodigo = new Map();
 
 function normalizeId(jid) {
   if (!jid) return "";
@@ -142,6 +149,35 @@ export async function onMessage({ socket, event, startProcess }) {
 
       if (!planosAtivos()) return;
 
+      // A pessoa clicou em "tenho código": agora ela manda só o
+      // código. O bot reconhece pelo formato (6 letras/números) e
+      // confere se o código existe; texto qualquer não é código.
+      if (/^!plano tenho-codigo\|/.test(texto)) {
+        aguardandoCodigo.set(remetente, Date.now());
+        await socket.sendMessage(remoteJid, {
+          text: "🎁 Manda o código de indicação do grupo aqui, só o código, que eu confiro na hora.",
+        });
+        return;
+      }
+      const codigoSolto = texto.match(/^[A-Za-z0-9]{6}$/);
+      if (codigoSolto) {
+        const indicou = resgatarCodigoPessoa(remetente, texto);
+        if (indicou) {
+          aguardandoCodigo.delete(remetente);
+          await socket.sendMessage(remoteJid, {
+            text: `🎉 Código resgatado! Você ganhou desconto no MartinsBot: plano de ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nAgora escolhe o plano na lista acima pra finalizar.`,
+          });
+          return;
+        }
+        if (aguardandoCodigo.has(remetente)) {
+          await socket.sendMessage(remoteJid, {
+            text: "❌ Esse código não existe. Confere as letras e manda de novo, só o código.",
+          });
+          return;
+        }
+        return;
+      }
+
       const resgate = texto.match(/^!plano\s+codigo\s+(\S+)$/i);
       if (resgate) {
         const indicou = resgatarCodigoPessoa(remetente, resgate[1]);
@@ -166,8 +202,17 @@ export async function onMessage({ socket, event, startProcess }) {
           escolha[1].toLowerCase() === "v"
             ? "vitalício"
             : `${escolha[1]} meses`;
+        const comDesconto =
+          pessoaTemDesconto(remetente) && escolha[1] !== "2";
+        const preco = comDesconto
+          ? escolha[1].toLowerCase() === "v"
+            ? DESCONTO_INDICACAO.vitalicio
+            : DESCONTO_INDICACAO.preco
+          : PLANOS.find(
+              (p) => String(p.meses || "v") === escolha[1].toLowerCase(),
+            )?.preco;
         await socket.sendMessage(remoteJid, {
-          text: `✅ Plano de ${rotulo} escolhido pro grupo "${escolha[2]}".\n\n⏳ Aguarda um momento: a chave Pix será enviada em breve por aqui pra finalizar o pagamento.`,
+          text: `✅ Plano de ${rotulo} escolhido pro grupo "${escolha[2]}"${preco ? `, por R$ ${preco},00${comDesconto ? " com desconto de indicação" : ""}` : ""}.\n\n⏳ Aguarda um momento: a chave Pix será enviada em breve por aqui pra finalizar o pagamento.`,
         });
         await socket
           .sendMessage(`${NUMERO_DONO}@s.whatsapp.net`, {
@@ -199,6 +244,16 @@ export async function onMessage({ socket, event, startProcess }) {
                   : "O bot fica pra sempre no grupo",
                 rowId: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
               })),
+            },
+            {
+              title: "Desconto",
+              rows: [
+                {
+                  title: "🎁 Tenho código de indicação",
+                  description: `${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00`,
+                  rowId: `!plano tenho-codigo|${pedido[1]}`,
+                },
+              ],
             },
           ],
           viewOnce: true,
