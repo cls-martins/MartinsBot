@@ -105,19 +105,27 @@ function isMentionOrReplyToMe(webMessage, socket) {
 }
 
 
-async function enviarBotoesPlanos(socket, remoteJid, grupo, cabecalho) {
+async function enviarBotoesPlanos(socket, remoteJid, grupo, cabecalho, comDesconto = false) {
   await socket.sendMessage(remoteJid, {
     replyButtons: {
       header: { title: "Planos do MartinsBot" },
       body: cabecalho,
       footer: "MartinsBot • Planos",
       buttons: [
-        ...PLANOS.map((plano) => ({
-          id: `!plano escolher ${plano.meses || "v"}|${grupo}`,
-          text: plano.meses
-            ? `${plano.meses} meses — R$ ${plano.preco},00`
-            : `${plano.nome} — R$ ${plano.preco},00`,
-        })),
+        ...PLANOS.map((plano) => {
+          const preco =
+            comDesconto && plano.meses !== 2
+              ? plano.meses
+                ? DESCONTO_INDICACAO.preco
+                : DESCONTO_INDICACAO.vitalicio
+              : plano.preco;
+          return {
+            id: `!plano escolher ${plano.meses || "v"}|${grupo}`,
+            text: plano.meses
+              ? `${plano.meses} meses — R$ ${preco},00`
+              : `${plano.nome} — R$ ${preco},00`,
+          };
+        }),
         { id: `!plano tenho-codigo|${grupo}`, text: "🎁 Tenho código" },
       ],
     },
@@ -221,77 +229,13 @@ export async function onMessage({ socket, event, startProcess }) {
         remetente === OWNER_LID &&
         /^!(planos|adc)\b/i.test(texto)
       ) {
-        const commonFunctions = loadCommonFunctions({ socket, webMessage });
-        if (commonFunctions) {
-          await dynamicCommand(commonFunctions, startProcess);
-        }
-        return;
-      }
-
-      if (!planosAtivos()) return;
-
-      // A pessoa clicou em "tenho código": agora ela manda só o
-      // código. O bot reconhece pelo formato (6 letras/números) e
-      // confere se o código existe; texto qualquer não é código.
-      if (/^!plano tenho-codigo\|/.test(texto)) {
-        aguardandoCodigo.set(remetente, Date.now());
-        await socket.sendMessage(remoteJid, {
-          text: "🎁 Manda o código de indicação do grupo aqui, só o código, que eu confiro na hora.",
-        });
-        return;
-      }
-      const codigoSolto = texto.match(/^[A-Za-z0-9]{6}$/);
-      if (codigoSolto) {
-        const indicou = resgatarCodigoPessoa(remetente, texto);
-        if (indicou) {
-          aguardandoCodigo.delete(remetente);
-          await socket.sendMessage(remoteJid, {
-            text: `🎉 Código resgatado! Você ganhou desconto no MartinsBot: plano de ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nAgora escolhe o plano na lista acima pra finalizar.`,
-          });
-          return;
-        }
-        if (aguardandoCodigo.has(remetente)) {
-          await socket.sendMessage(remoteJid, {
-            text: "❌ Esse código não existe. Confere as letras e manda de novo, só o código.",
-          });
-          return;
-        }
-        return;
-      }
-
-      // Mensagem encaminhada: "codigo: XXXXXX". O bot separa o
-      // código do resto, ativa o desconto e continua a venda.
-      const codigoEncaminhado = texto.match(/^codigo:\s*([A-Za-z0-9]{6})$/i);
-      if (codigoEncaminhado) {
-        const indicou = resgatarCodigoPessoa(remetente, codigoEncaminhado[1]);
-        if (!indicou) {
-          await socket.sendMessage(remoteJid, {
-            text: "❌ Esse código não existe. Confere as letras e manda de novo no formato:\n`codigo: XXXXXX`",
-          });
-          return;
-        }
-        const commonFunctions = loadCommonFunctions({ socket, webMessage });
-        await commonFunctions.sendList({
-          text: `🎉 Código ativado! Você ganhou desconto no MartinsBot, e o grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nEscolhe o plano na lista abaixo pra finalizar:\n\n🎁 Com teu desconto: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
-          title: "Planos do MartinsBot",
-          footer: "MartinsBot • Planos",
-          buttonText: "Escolher plano",
-          sections: [
-            {
-              title: "Planos",
-              rows: PLANOS.map((plano) => ({
-                title: plano.meses
-                  ? `${plano.meses} meses — R$ ${plano.preco},00`
-                  : `${plano.nome} — R$ ${plano.preco},00`,
-                description: plano.meses
-                  ? `O bot fica ${plano.meses} meses no grupo`
-                  : "O bot fica pra sempre no grupo",
-                rowId: `!plano escolher ${plano.meses || "v"}|novo grupo`,
-              })),
-            },
-          ],
-          viewOnce: true,
-        });
+        await enviarBotoesPlanos(
+          socket,
+          remoteJid,
+          "novo grupo",
+          `🎉 Código ativado! O desconto vale só pros planos de R$ 10,00 e R$ 20,00: ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00. No plano de 2 meses não tem desconto. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nAdiciona o bot no teu grupo e escolhe o plano nos botões abaixo pra finalizar:`,
+          true,
+        );
         return;
       }
 
@@ -350,6 +294,7 @@ export async function onMessage({ socket, event, startProcess }) {
             remoteJid,
             grupoCodigo,
             `🎉 Código ativado! O desconto vale só pros planos de R$ 10,00 e R$ 20,00: ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00. No plano de 2 meses não tem desconto. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nAgora escolhe o plano:`,
+            true,
           );
           return;
         }
