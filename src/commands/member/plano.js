@@ -62,7 +62,7 @@ export default {
     if (grupo.vitalicio) {
       return await sendButtons({
         text:
-        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação: *${grupo.codigo}*\n┠ Compartilhe e ganhe desconto: toque no botão e encaminhe a mensagem.\n┗════─「⚜️」─════`,
+        `╭══─「 Plano do grupo 」─══\n\nGrupo: ${grupo.nome}\n♾️ Plano vitalício ativo!\nO MartinsBot fica neste grupo pra sempre, sem renovação.\n\nCódigo de indicação: *${grupo.codigo}*\nCompartilhe e ganhe desconto: toque no botão e encaminhe a mensagem.\n┗════─「 ⚜️ 」─════`,
         footer: "MartinsBot • Planos",
         interactiveButtons: [
           {
