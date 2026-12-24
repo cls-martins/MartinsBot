@@ -349,7 +349,7 @@ export async function onMessage({ socket, event, startProcess }) {
             socket,
             remoteJid,
             grupoCodigo,
-            `🎉 Código ativado! Desconto liberado: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nAgora escolhe o plano:`,
+            `🎉 Código ativado! O desconto vale só pros planos de R$ 10,00 e R$ 20,00: ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00. No plano de 2 meses não tem desconto. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nAgora escolhe o plano:`,
           );
           return;
         }
