@@ -61,7 +61,7 @@ export default {
 
     if (grupo.vitalicio) {
       return await sendReply(
-        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot e ganhe desconto junto com seu amigo(a).\n┗════─「⚜️」─════`,
+        `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot e ganhe desconto junto com seu amigo(a).\n┠ Toque em Compartilhar e encaminhe a mensagem que o bot mandar.\n┗════─「⚜️」─════`,
       );
     }
 
@@ -79,7 +79,7 @@ export default {
     )}`;
 
     return await sendButtons({
-      text: `╭══─「 Plano do grupo 」─══\n\nGrupo: ${grupo.nome}\n${tempo}\n\n${precos}\n\nCódigo de indicação deste grupo: *${grupo.codigo}*\nCompartilhe o bot e ganhe desconto junto com seu amigo(a).\n┗════─「 ⚜️ 」─════\n${desconto}\n💳 Para pagar, toque no botão e finalize no PV do bot.`,
+      text: `╭══─「 Plano do grupo 」─══\n\nGrupo: ${grupo.nome}\n${tempo}\n\n${precos}\n\nCódigo de indicação deste grupo: *${grupo.codigo}*\nCompartilhe o bot e ganhe desconto junto com seu amigo(a).\nToque em Compartilhar e encaminhe a mensagem que o bot mandar.\n┗════─「 ⚜️ 」─════\n${desconto}\n💳 Para pagar, toque no botão e finalize no PV do bot.`,
       footer: "MartinsBot • Planos",
       interactiveButtons: [
         {
