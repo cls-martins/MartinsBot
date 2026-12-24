@@ -286,14 +286,15 @@ export async function onMessage({ socket, event, startProcess }) {
           await commonFunctions.sendButtons({
             text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Tem código de indicação? Manda ele aqui antes de escolher: com código, ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
             footer: "MartinsBot • Planos",
+            viewOnce: true,
             interactiveButtons: PLANOS.map((plano) => ({
               name: "quick_reply",
-              buttonParamsJson: {
+              buttonParamsJson: JSON.stringify({
                 display_text: plano.meses
                   ? `${plano.meses} meses — R$ ${plano.preco},00`
                   : `${plano.nome} — R$ ${plano.preco},00`,
                 id: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
-              },
+              }),
             })),
           });
           infoLog("[PV] botões enviados");
