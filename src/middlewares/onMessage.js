@@ -137,7 +137,6 @@ export async function onMessage({ socket, event, startProcess }) {
         ""
       ).trim();
       const remetente = remoteJid;
-      infoLog(`[PV] ${remetente}: ${texto}`);
 
       if (
         remetente === OWNER_LID &&
@@ -271,10 +270,7 @@ export async function onMessage({ socket, event, startProcess }) {
       );
       if (pedido) {
         escolhendoPlano.set(remetente, pedido[1]);
-        // Botão no PV só renderiza mandando pro número, não pro @lid.
-        const destinoBotoes =
-          webMessage?.key?.remoteJidAlt || remoteJid;
-        infoLog(`[PV] botões para ${destinoBotoes}`);
+        const destinoBotoes = webMessage?.key?.remoteJidAlt || remoteJid;
         const commonFunctions = loadCommonFunctions({
           socket,
           webMessage: {
@@ -286,27 +282,19 @@ export async function onMessage({ socket, event, startProcess }) {
           await commonFunctions.sendButtons({
             text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Tem código de indicação? Manda ele aqui antes de escolher: com código, ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
             footer: "MartinsBot • Planos",
-            viewOnce: true,
-            interactiveButtons: PLANOS.map((plano) => ({
-              name: "quick_reply",
-              buttonParamsJson: JSON.stringify({
-                display_text: plano.meses
+            buttons: PLANOS.map((plano) => ({
+              buttonId: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
+              buttonText: {
+                displayText: plano.meses
                   ? `${plano.meses} meses — R$ ${plano.preco},00`
                   : `${plano.nome} — R$ ${plano.preco},00`,
-                id: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
-              }),
+              },
             })),
+            useLegacyButtons: true,
           });
-          infoLog("[PV] botões enviados");
+          infoLog("[PV] botões legados enviados");
         } catch (error) {
-          errorLog(`Botões no PV falharam: ${error.message}`);
-          const opcoes = PLANOS.map(
-            (plano, i) =>
-              `${i + 1}️⃣ ${plano.meses ? `${plano.meses} meses` : plano.nome} — R$ ${plano.preco},00`,
-          ).join("\n");
-          await socket.sendMessage(remoteJid, {
-            text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano respondendo só o número:\n\n${opcoes}`,
-          });
+          errorLog(`Botões legados no PV falharam: ${error.message}`);
         }
         return;
       }
