@@ -93,7 +93,8 @@ export function adicionarTempo(remoteJid, meses, nome) {
     grupo.expiraEm = base + meses * 30 * DIA;
     grupo.vitalicio = false;
   }
-  grupo.avisado = false;
+  grupo.avisadoSemana = false;
+  grupo.avisadoDia = false;
   if (nome) grupo.nome = nome;
   salvar(atual);
   return grupo;
@@ -159,25 +160,33 @@ export async function conferirPlanos(socket) {
     if (restante <= 0) {
       await socket
         .sendMessage(jid, {
-          text: "⚜️ O tempo do MartinsBot neste grupo encerrou. Obrigado por me receberem aqui! Isso não é um adeus: pra eu voltar, é só chamar o dono e renovar o plano com o comando !plano. Até logo! 👋",
+          text: "⚜️ Chegou a hora de eu me despedir deste grupo.\n\nObrigado por me receberem aqui, pelas figurinhas, pelas risadas e por cada comando que vocês usaram comigo. Foi muito bom fazer parte daqui! 💚\n\nIsso não é um adeus, é só um até logo: se quiserem me trazer de volta, é só renovar o plano com o comando `!plano` e eu volto na hora.\n\nCuidem-se e até breve! 👋\n\n— MartinsBot",
         })
         .catch(() => {});
       await socket.groupLeave(jid).catch(() => {});
       delete dados.grupos[jid];
       mudou = true;
-    } else if (restante <= AVISO_DIAS_ANTES * DIA && !grupo.avisado) {
-      grupo.avisado = true;
-      mudou = true;
-      await socket
-        .sendMessage(`${NUMERO_DONO}@s.whatsapp.net`, {
-          text: `⚠️ O plano do grupo "${grupo.nome}" encerra em ${formatarData(grupo.expiraEm)} (daqui a ${Math.ceil(restante / DIA)} dia(s)).`,
-        })
-        .catch(() => {});
-      await socket
-        .sendMessage(jid, {
-          text: `⚠️ O plano do MartinsBot neste grupo encerra em ${formatarData(grupo.expiraEm)}. Pra renovar, qualquer pessoa pode usar o comando\n\`!plano\`.\n\n🎁 Lembrando: o código de indicação só serve pro plano de ${DESCONTO_INDICACAO.meses} meses, que sai por R$ ${DESCONTO_INDICACAO.preco},00, e pro vitalício, que sai por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
-        })
-        .catch(() => {});
+    } else {
+      // Dois avisos: faltando uma semana e faltando um dia.
+      const avisos = [
+        { campo: "avisadoSemana", limite: AVISO_DIAS_ANTES * DIA, rotulo: "uma semana" },
+        { campo: "avisadoDia", limite: DIA, rotulo: "um dia" },
+      ];
+      for (const aviso of avisos) {
+        if (restante > aviso.limite || grupo[aviso.campo]) continue;
+        grupo[aviso.campo] = true;
+        mudou = true;
+        await socket
+          .sendMessage(`${NUMERO_DONO}@s.whatsapp.net`, {
+            text: `⚠️ O plano do grupo "${grupo.nome}" encerra em ${formatarData(grupo.expiraEm)} (falta ${aviso.rotulo}).`,
+          })
+          .catch(() => {});
+        await socket
+          .sendMessage(jid, {
+            text: `⚠️ Só falta ${aviso.rotulo} pro plano do MartinsBot neste grupo acabar! Ele encerra em ${formatarData(grupo.expiraEm)}. Pra renovar, qualquer pessoa pode usar o comando\n\`!plano\`.\n\n🎁 Lembrando: o código de indicação só serve pro plano de ${DESCONTO_INDICACAO.meses} meses, que sai por R$ ${DESCONTO_INDICACAO.preco},00, e pro vitalício, que sai por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
+          })
+          .catch(() => {});
+      }
     }
   }
 
