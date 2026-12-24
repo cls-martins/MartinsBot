@@ -127,8 +127,11 @@ export async function conferirPlanos(socket) {
   // Primeira vez com o sistema de planos: os grupos onde o bot já
   // estava entram com prazo de graça, sem aviso imediato. O aviso
   // de 1 semana sai quando faltar 1 semana, como nos outros.
-  if (!dados.existentesRegistrados) {
+  if (!dados.existentesRegistrados || !Object.keys(dados.grupos).length) {
     const todos = await socket.groupFetchAllParticipating().catch(() => ({}));
+    // Se a busca falhou ou voltou vazia (bot ainda conectando), não
+    // marca como feito: tenta de novo na próxima conferência.
+    if (!Object.keys(todos).length) return;
     for (const grupo of Object.values(todos)) {
       if (!dados.grupos[grupo.id]) {
         const codigo = gerarCodigo(dados);
