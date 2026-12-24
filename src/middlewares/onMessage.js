@@ -209,8 +209,34 @@ export async function onMessage({ socket, event, startProcess }) {
               })),
             },
           ],
-          viewOnce: true,
-        });
+            viewOnce: true,
+          });
+        } catch (error) {
+          errorLog(`Lista de planos no PV falhou: ${error.message}`);
+          await commonFunctions.sendButtons({
+            text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
+            footer: "MartinsBot • Planos",
+            interactiveButtons: [
+              ...PLANOS.map((plano) => ({
+                name: "quick_reply",
+                buttonParamsJson: {
+                  display_text: plano.meses
+                    ? `${plano.meses} meses — R$ ${plano.preco},00`
+                    : `${plano.nome} — R$ ${plano.preco},00`,
+                  id: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
+                },
+              })),
+              {
+                name: "quick_reply",
+                buttonParamsJson: {
+                  display_text: "🎁 Tenho código",
+                  id: `!plano tenho-codigo|${pedido[1]}`,
+                },
+              },
+            ],
+            viewOnce: true,
+          });
+        }
         return;
       }
 
@@ -263,7 +289,8 @@ export async function onMessage({ socket, event, startProcess }) {
       );
       if (pedido) {
         const commonFunctions = loadCommonFunctions({ socket, webMessage });
-        await commonFunctions.sendList({
+        try {
+          await commonFunctions.sendList({
           text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano na lista abaixo:\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
           title: "Planos do MartinsBot",
           footer: "MartinsBot • Planos",
@@ -292,8 +319,34 @@ export async function onMessage({ socket, event, startProcess }) {
               ],
             },
           ],
-          viewOnce: true,
-        });
+            viewOnce: true,
+          });
+        } catch (error) {
+          errorLog(`Lista de planos no PV falhou: ${error.message}`);
+          await commonFunctions.sendButtons({
+            text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
+            footer: "MartinsBot • Planos",
+            interactiveButtons: [
+              ...PLANOS.map((plano) => ({
+                name: "quick_reply",
+                buttonParamsJson: {
+                  display_text: plano.meses
+                    ? `${plano.meses} meses — R$ ${plano.preco},00`
+                    : `${plano.nome} — R$ ${plano.preco},00`,
+                  id: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
+                },
+              })),
+              {
+                name: "quick_reply",
+                buttonParamsJson: {
+                  display_text: "🎁 Tenho código",
+                  id: `!plano tenho-codigo|${pedido[1]}`,
+                },
+              },
+            ],
+            viewOnce: true,
+          });
+        }
         return;
       }
 
