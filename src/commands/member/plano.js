@@ -48,7 +48,7 @@ export default {
       const grupoAtual = getGrupoPlano(remoteJid);
       if (grupoAtual) {
         return await sendReply(
-          `⚜️ MartinsBot no seu grupo!\n\nQuer ter um bot de figurinhas, áudios, IA, brincadeiras e muito mais no seu grupo? Mande o codigo abaixo para o numero: +55 85 9858-3136 e ganhe desconto!\n\n\`codigo: ${grupoAtual.codigo}\`\n\n👉 É só mandar essa linha no PV do bot que ele reconhece o código, ativa teu desconto na hora e já te mostra os planos pra finalizar.`,
+          `MartinsBot no seu grupo!\n\nQuer ter um bot de figurinhas, áudios, IA, brincadeiras e muito mais no seu grupo? Mande o codigo abaixo para o número: +55 85 9858-3136 e ganhe desconto!\n\ncodigo: ${grupoAtual.codigo}\n\n👉 É só mandar esse código no PV do bot que ele ativa seu desconto na hora.`,
         );
       }
     }
