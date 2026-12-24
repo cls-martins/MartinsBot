@@ -29,6 +29,7 @@ import {
   pessoaTemDesconto,
   planosAtivos,
   resgatarCodigoPessoa,
+  grupoDoCodigo,
 } from "../utils/planos.js";
 
 // Quem clicou em "tenho código" na lista e está devendo o código.
@@ -326,6 +327,17 @@ export async function onMessage({ socket, event, startProcess }) {
         if (/^[A-Za-z0-9]{6}$/.test(codigoSolto)) {
           const grupoCodigo = aguardandoCodigo.get(remetente);
           aguardandoCodigo.delete(remetente);
+          const donoCodigo = grupoDoCodigo(codigoSolto);
+          if (
+            donoCodigo &&
+            donoCodigo.nome.trim().toLowerCase() ===
+              grupoCodigo.trim().toLowerCase()
+          ) {
+            await socket.sendMessage(remoteJid, {
+              text: "🚫 Esse é o código do próprio grupo. Ele serve pra indicar outro grupo, não pra renovar o mesmo com desconto.",
+            });
+            return;
+          }
           const indicou = resgatarCodigoPessoa(remetente, codigoSolto);
           if (!indicou) {
             await socket.sendMessage(remoteJid, {

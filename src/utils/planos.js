@@ -217,6 +217,12 @@ export async function listarTodosGrupos(socket) {
 
 /** Resgate no PV do bot: a pessoa ganha o desconto pra adicionar
  * o bot num grupo, e o grupo que indicou ganha junto. */
+export function grupoDoCodigo(codigo) {
+  const dados = ler();
+  const donoDoCodigo = dados.codigos[String(codigo || "").toUpperCase()];
+  return donoDoCodigo ? dados.grupos[donoDoCodigo] || null : null;
+}
+
 export function resgatarCodigoPessoa(userLid, codigo) {
   const dados = ler();
   const donoDoCodigo = dados.codigos[String(codigo || "").toUpperCase()];
