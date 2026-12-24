@@ -225,10 +225,16 @@ export function grupoDoCodigo(codigo) {
 
 export function resgatarCodigoPessoa(userLid, codigo) {
   const dados = ler();
-  const donoDoCodigo = dados.codigos[String(codigo || "").toUpperCase()];
+  const codigoLimpo = String(codigo || "").toUpperCase();
+  const donoDoCodigo = dados.codigos[codigoLimpo];
   if (!donoDoCodigo || !userLid) return null;
   dados.pessoas = dados.pessoas || {};
-  dados.pessoas[userLid] = true;
+  const usados = Array.isArray(dados.pessoas[userLid])
+    ? dados.pessoas[userLid]
+    : [];
+  // A mesma pessoa não resgata o mesmo código duas vezes.
+  if (usados.includes(codigoLimpo)) return "ja-usado";
+  dados.pessoas[userLid] = [...usados, codigoLimpo];
   if (dados.grupos[donoDoCodigo]) dados.grupos[donoDoCodigo].desconto = true;
   salvar(dados);
   return dados.grupos[donoDoCodigo];

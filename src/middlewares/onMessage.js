@@ -187,6 +187,12 @@ export async function onMessage({ socket, event, startProcess }) {
           : null);
       if (codigoEncaminhado) {
         const indicou = resgatarCodigoPessoa(remetente, codigoEncaminhado[1]);
+        if (indicou === "ja-usado") {
+          await socket.sendMessage(remoteJid, {
+            text: "🚫 Tu já usou esse código antes. Cada código vale uma vez por pessoa.",
+          });
+          return;
+        }
         if (!indicou) {
           await socket.sendMessage(remoteJid, {
             text: "❌ Esse código não existe. Confere as letras e manda de novo.",
@@ -207,9 +213,12 @@ export async function onMessage({ socket, event, startProcess }) {
       if (resgate) {
         const indicou = resgatarCodigoPessoa(remetente, resgate[1]);
         await socket.sendMessage(remoteJid, {
-          text: indicou
-            ? `🎉 Código resgatado! Você ganhou desconto no MartinsBot: plano de ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00, no grupo que você adicionar o bot. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.`
-            : "❌ Código inválido. Confira e tente de novo.",
+          text:
+            indicou === "ja-usado"
+              ? "🚫 Tu já usou esse código antes. Cada código vale uma vez por pessoa."
+              : indicou
+                ? `🎉 Código resgatado! Você ganhou desconto no MartinsBot: plano de ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00, no grupo que você adicionar o bot. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.`
+                  : "❌ Código inválido. Confira e tente de novo.",
         });
         return;
       }
@@ -247,6 +256,12 @@ export async function onMessage({ socket, event, startProcess }) {
             return;
           }
           const indicou = resgatarCodigoPessoa(remetente, codigoSolto);
+          if (indicou === "ja-usado") {
+            await socket.sendMessage(remoteJid, {
+              text: "🚫 Tu já usou esse código antes. Cada código vale uma vez por pessoa.",
+            });
+            return;
+          }
           if (!indicou) {
             await socket.sendMessage(remoteJid, {
               text: "❌ Esse código não existe. Confere as letras e manda de novo, ou toca em \"Tenho código\" pra tentar outra vez.",

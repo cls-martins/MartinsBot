@@ -32,6 +32,11 @@ export default {
     if (!remoteJid.endsWith("@g.us")) {
       if (args[0]?.toLowerCase() === "codigo" && args[1]) {
         const indicou = resgatarCodigoPessoa(userLid, args[1]);
+        if (indicou === "ja-usado") {
+          return await sendReply(
+            "🚫 Tu já usou esse código antes. Cada código vale uma vez por pessoa.",
+          );
+        }
         if (!indicou) {
           return await sendReply("❌ Código inválido. Confira e tente de novo.");
         }
