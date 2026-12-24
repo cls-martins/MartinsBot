@@ -36,8 +36,6 @@ import {
 // Quem pediu renovação e está escolhendo o plano pelo número.
 const escolhendoPlano = new Map();
 const aguardandoCodigo = new Map();
-// Enquetes de plano no PV: id -> dados, pra travar no primeiro voto.
-const enquetesPlano = new Map();
 
 function normalizeId(jid) {
   if (!jid) return "";
@@ -161,62 +159,6 @@ export async function onMessage({ socket, event, startProcess }) {
         return;
       }
       const msg = unwrapMessage(webMessage.message);
-      if (msg?.pollUpdateMessage) {
-        const chave = msg.pollUpdateMessage.pollCreationMessageKey;
-        const enquete = chave?.id && enquetesPlano.get(chave.id);
-        if (enquete) {
-          try {
-            const { decryptPollVote } = await import("baileys");
-            let voto;
-            for (const pollCreatorJid of [socket.user?.lid, socket.user?.id].filter(Boolean)) {
-              for (const voterJid of [remoteJid, webMessage?.key?.remoteJidAlt].filter(Boolean)) {
-                try {
-                  voto = decryptPollVote(msg.pollUpdateMessage.vote, {
-                    pollCreatorJid,
-                    pollMsgId: chave.id,
-                    pollEncKey: enquete.messageSecret,
-                    voterJid,
-                  });
-                  break;
-                } catch {}
-              }
-              if (voto) break;
-            }
-            const hash = voto?.selectedOptions?.[0];
-            const indice = enquete.hashes.findIndex((h) =>
-              Buffer.from(h).equals(Buffer.from(hash || [])),
-            );
-            if (indice >= 0) {
-              enquetesPlano.delete(chave.id);
-              // Trava a escolha: apaga a enquete da conversa.
-              await socket
-                .sendMessage(remoteJid, {
-                  delete: { remoteJid, fromMe: true, id: chave.id },
-                })
-                .catch(() => {});
-              const plano = PLANOS[indice];
-              const rotulo = plano.meses ? `${plano.meses} meses` : plano.nome;
-              const comDesconto = pessoaTemDesconto(remoteJid) && plano.meses !== 2;
-              const preco = comDesconto
-                ? plano.meses
-                  ? DESCONTO_INDICACAO.preco
-                  : DESCONTO_INDICACAO.vitalicio
-                : plano.preco;
-              await socket.sendMessage(remoteJid, {
-                text: `✅ Plano de ${rotulo} escolhido pro grupo "${enquete.grupo}", por R$ ${preco},00${comDesconto ? " com desconto de indicação" : ""}.\n\n⏳ Aguarda um momento: a chave Pix será enviada em breve por aqui pra finalizar o pagamento.`,
-              });
-              await socket
-                .sendMessage(`${NUMERO_DONO}@s.whatsapp.net`, {
-                  text: `💳 Pedido de plano: ${rotulo} pro grupo "${enquete.grupo}". A pessoa está no PV do bot esperando a chave Pix.`,
-                })
-                .catch(() => {});
-            }
-          } catch (error) {
-            errorLog(`Voto da enquete de plano falhou: ${error.message}`);
-          }
-        }
-        return;
-      }
       const texto = (
         getInteractiveResponseId(webMessage.message) ||
         msg?.conversation ||
@@ -229,6 +171,28 @@ export async function onMessage({ socket, event, startProcess }) {
         remetente === OWNER_LID &&
         /^!(planos|adc)\b/i.test(texto)
       ) {
+        const commonFunctions = loadCommonFunctions({ socket, webMessage });
+        if (commonFunctions) {
+          await dynamicCommand(commonFunctions, startProcess);
+        }
+        return;
+      }
+
+      // Código de indicação como primeira mensagem, no formato
+      // encaminhado "codigo: XXXXXX" ou solto, maiúsculo ou não.
+      const codigoEncaminhado =
+        texto.match(/^codigo:\s*([A-Za-z0-9]{6})$/i) ||
+        (/^[A-Za-z0-9]{6}$/.test(texto) && grupoDoCodigo(texto)
+          ? [texto, texto]
+          : null);
+      if (codigoEncaminhado) {
+        const indicou = resgatarCodigoPessoa(remetente, codigoEncaminhado[1]);
+        if (!indicou) {
+          await socket.sendMessage(remoteJid, {
+            text: "❌ Esse código não existe. Confere as letras e manda de novo.",
+          });
+          return;
+        }
         await enviarBotoesPlanos(
           socket,
           remoteJid,
