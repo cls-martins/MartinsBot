@@ -35,6 +35,8 @@ import {
 const aguardandoCodigo = new Map();
 // Quem pediu renovação e está escolhendo o plano pelo número.
 const escolhendoPlano = new Map();
+// Enquetes de plano enviadas no PV: id da enquete -> dados.
+const enquetesPlano = new Map();
 
 function normalizeId(jid) {
   if (!jid) return "";
@@ -130,6 +132,47 @@ export async function onMessage({ socket, event, startProcess }) {
         return;
       }
       const msg = unwrapMessage(webMessage.message);
+      if (msg?.pollUpdateMessage) {
+        const chave = msg.pollUpdateMessage.pollCreationMessageKey;
+        const enquete = chave?.id && enquetesPlano.get(chave.id);
+        if (enquete) {
+          try {
+            const { decryptPollVote } = await import("baileys");
+            const voto = decryptPollVote(msg.pollUpdateMessage.vote, {
+              pollCreatorJid: socket.user?.id,
+              pollMsgId: chave.id,
+              pollEncKey: enquete.messageSecret,
+              voterJid: remoteJid,
+            });
+            const hash = voto.selectedOptions?.[0];
+            const indice = enquete.hashes.findIndex(
+              (h) => Buffer.from(h).equals(Buffer.from(hash || [])),
+            );
+            if (indice >= 0) {
+              enquetesPlano.delete(chave.id);
+              const plano = PLANOS[indice];
+              const rotulo = plano.meses ? `${plano.meses} meses` : plano.nome;
+              const comDesconto = pessoaTemDesconto(remoteJid) && plano.meses !== 2;
+              const preco = comDesconto
+                ? plano.meses
+                  ? DESCONTO_INDICACAO.preco
+                  : DESCONTO_INDICACAO.vitalicio
+                : plano.preco;
+              await socket.sendMessage(remoteJid, {
+                text: `✅ Plano de ${rotulo} escolhido pro grupo "${enquete.grupo}", por R$ ${preco},00${comDesconto ? " com desconto de indicação" : ""}.\n\n⏳ Aguarda um momento: a chave Pix será enviada em breve por aqui pra finalizar o pagamento.`,
+              });
+              await socket
+                .sendMessage(`${NUMERO_DONO}@s.whatsapp.net`, {
+                  text: `💳 Pedido de plano: ${rotulo} pro grupo "${enquete.grupo}". A pessoa está no PV do bot esperando a chave Pix.`,
+                })
+                .catch(() => {});
+            }
+          } catch (error) {
+            errorLog(`Voto da enquete de plano falhou: ${error.message}`);
+          }
+        }
+        return;
+      }
       const texto = (
         getInteractiveResponseId(webMessage.message) ||
         msg?.conversation ||
@@ -270,32 +313,31 @@ export async function onMessage({ socket, event, startProcess }) {
       );
       if (pedido) {
         escolhendoPlano.set(remetente, pedido[1]);
-        const destinoBotoes = webMessage?.key?.remoteJidAlt || remoteJid;
-        const commonFunctions = loadCommonFunctions({
-          socket,
-          webMessage: {
-            ...webMessage,
-            key: { ...webMessage.key, remoteJid: destinoBotoes },
+        await socket.sendMessage(remoteJid, {
+          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano na enquete abaixo:\n\n🎁 Tem código de indicação? Manda ele aqui antes de votar: com código, ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
+        });
+        const opcoes = PLANOS.map((plano) =>
+          plano.meses
+            ? `${plano.meses} meses — R$ ${plano.preco},00`
+            : `${plano.nome} — R$ ${plano.preco},00`,
+        );
+        const enviada = await socket.sendMessage(remoteJid, {
+          poll: {
+            name: "Qual plano tu quer?",
+            selectableCount: 1,
+            values: opcoes,
           },
         });
-        try {
-          await commonFunctions.sendButtons({
-            text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Tem código de indicação? Manda ele aqui antes de escolher: com código, ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
-            footer: "MartinsBot • Planos",
-            buttons: PLANOS.map((plano) => ({
-              buttonId: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
-              buttonText: {
-                displayText: plano.meses
-                  ? `${plano.meses} meses — R$ ${plano.preco},00`
-                  : `${plano.nome} — R$ ${plano.preco},00`,
-              },
-            })),
-            useLegacyButtons: true,
-          });
-          infoLog("[PV] botões legados enviados");
-        } catch (error) {
-          errorLog(`Botões legados no PV falharam: ${error.message}`);
-        }
+        const { createHash } = await import("node:crypto");
+        enquetesPlano.set(enviada.key.id, {
+          grupo: pedido[1],
+          messageSecret:
+            enviada.message?.messageContextInfo?.messageSecret,
+          hashes: opcoes.map((opcao) =>
+            createHash("sha256").update(opcao).digest(),
+          ),
+        });
+        infoLog("[PV] enquete de planos enviada");
         return;
       }
 
