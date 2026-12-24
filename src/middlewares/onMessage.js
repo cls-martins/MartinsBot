@@ -271,7 +271,17 @@ export async function onMessage({ socket, event, startProcess }) {
       );
       if (pedido) {
         escolhendoPlano.set(remetente, pedido[1]);
-        const commonFunctions = loadCommonFunctions({ socket, webMessage });
+        // Botão no PV só renderiza mandando pro número, não pro @lid.
+        const destinoBotoes =
+          webMessage?.key?.remoteJidAlt || remoteJid;
+        infoLog(`[PV] botões para ${destinoBotoes}`);
+        const commonFunctions = loadCommonFunctions({
+          socket,
+          webMessage: {
+            ...webMessage,
+            key: { ...webMessage.key, remoteJid: destinoBotoes },
+          },
+        });
         try {
           await commonFunctions.sendButtons({
             text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Tem código de indicação? Manda ele aqui antes de escolher: com código, ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
