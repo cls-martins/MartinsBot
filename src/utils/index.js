@@ -62,7 +62,7 @@ function extractInteractiveResponseId(paramsJson) {
   }
 }
 
-function getInteractiveResponseId(message) {
+export function getInteractiveResponseId(message) {
   const wrappers = [
     "ephemeralMessage",
     "viewOnceMessage",
