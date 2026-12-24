@@ -242,8 +242,13 @@ export function load(socket) {
     }
   });
 
-  // Planos: confere vencimentos de hora em hora.
-  conferirPlanos(socket).catch(() => {});
+  // Planos: confere quando conecta (antes disso a busca de grupos
+  // volta vazia) e depois de hora em hora.
+  socket.ev.on("connection.update", (update) => {
+    if (update.connection === "open") {
+      conferirPlanos(socket).catch(() => {});
+    }
+  });
   setInterval(() => conferirPlanos(socket).catch(() => {}), 60 * 60 * 1000);
 
   process.on("uncaughtException", (error) => {
