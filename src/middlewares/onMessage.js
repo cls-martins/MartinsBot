@@ -35,6 +35,7 @@ import {
 const aguardandoCodigo = new Map();
 // Quem pediu renovação e está escolhendo o plano pelo número.
 const escolhendoPlano = new Map();
+const aguardandoCodigo = new Map();
 // Enquetes de plano no PV: id -> dados, pra travar no primeiro voto.
 const enquetesPlano = new Map();
 
@@ -292,6 +293,37 @@ export async function onMessage({ socket, event, startProcess }) {
         return;
       }
 
+      const tenhoCodigo = texto.match(/^!plano tenho-codigo\|(.+)$/i);
+      if (tenhoCodigo) {
+        aguardandoCodigo.set(remetente, tenhoCodigo[1]);
+        await socket.sendMessage(remoteJid, {
+          text: "🎁 Manda teu código de indicação aqui, só o código mesmo, que eu ativo o desconto e te mostro os planos de novo.",
+        });
+        return;
+      }
+
+      if (aguardandoCodigo.has(remetente)) {
+        const codigoSolto = texto.trim().replace(/^codigo:\s*/i, "");
+        if (/^[A-Za-z0-9]{6}$/.test(codigoSolto)) {
+          const grupoCodigo = aguardandoCodigo.get(remetente);
+          aguardandoCodigo.delete(remetente);
+          const indicou = resgatarCodigoPessoa(remetente, codigoSolto);
+          if (!indicou) {
+            await socket.sendMessage(remoteJid, {
+              text: "❌ Esse código não existe. Confere as letras e manda de novo, ou toca em \"Tenho código\" pra tentar outra vez.",
+            });
+            return;
+          }
+          await enviarBotoesPlanos(
+            socket,
+            remoteJid,
+            grupoCodigo,
+            `🎉 Código ativado! Desconto liberado: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00. O grupo "${indicou.nome}", que te indicou, ganhou o mesmo desconto.\n\nAgora escolhe o plano:`,
+          );
+          return;
+        }
+      }
+
       let escolha = texto.match(/^!plano escolher (2|5|v)\|(.+)$/i);
       if (!escolha && /^[123]$/.test(texto) && escolhendoPlano.has(remetente)) {
         const grupoEscolha = escolhendoPlano.get(remetente);
@@ -329,31 +361,14 @@ export async function onMessage({ socket, event, startProcess }) {
       if (pedido) {
         escolhendoPlano.set(remetente, pedido[1]);
         try {
-          // Formato nativo da Baileys 7.3: respostas rápidas que
-          // aparecem em todos os clientes, inclusive no PV.
-          await socket.sendMessage(remoteJid, {
-            replyButtons: {
-              header: { title: "Planos do MartinsBot" },
-              body: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Tem código de indicação? Manda ele aqui antes de escolher: com código, ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
-              footer: "MartinsBot • Planos",
-              buttons: PLANOS.map((plano) => ({
-                id: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
-                text: plano.meses
-                  ? `${plano.meses} meses — R$ ${plano.preco},00`
-                  : `${plano.nome} — R$ ${plano.preco},00`,
-              })),
-            },
-          });
-          infoLog("[PV] botões nativos enviados");
+          await enviarBotoesPlanos(
+            socket,
+            remoteJid,
+            pedido[1],
+            `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo. Tem código de indicação? Toca em "Tenho código" antes de escolher.`,
+          );
         } catch (error) {
-          errorLog(`Botões nativos no PV falharam: ${error.message}`);
-          const opcoes = PLANOS.map(
-            (plano, i) =>
-              `${i + 1}️⃣ ${plano.meses ? `${plano.meses} meses` : plano.nome} — R$ ${plano.preco},00`,
-          ).join("\n");
-          await socket.sendMessage(remoteJid, {
-            text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano respondendo só o número:\n\n${opcoes}`,
-          });
+          errorLog(`Botões no PV falharam: ${error.message}`);
         }
         return;
       }
