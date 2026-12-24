@@ -138,12 +138,27 @@ export async function onMessage({ socket, event, startProcess }) {
         if (enquete) {
           try {
             const { decryptPollVote } = await import("baileys");
-            const voto = decryptPollVote(msg.pollUpdateMessage.vote, {
-              pollCreatorJid: socket.user?.id,
-              pollMsgId: chave.id,
-              pollEncKey: enquete.messageSecret,
-              voterJid: remoteJid,
-            });
+            let voto;
+            const criadores = [socket.user?.lid, socket.user?.id].filter(Boolean);
+            const votantes = [
+              remoteJid,
+              webMessage?.key?.remoteJidAlt,
+            ].filter(Boolean);
+            for (const pollCreatorJid of criadores) {
+              for (const voterJid of votantes) {
+                try {
+                  voto = decryptPollVote(msg.pollUpdateMessage.vote, {
+                    pollCreatorJid,
+                    pollMsgId: chave.id,
+                    pollEncKey: enquete.messageSecret,
+                    voterJid,
+                  });
+                  break;
+                } catch {}
+              }
+              if (voto) break;
+            }
+            if (!voto) throw new Error("não consegui ler o voto");
             const hash = voto.selectedOptions?.[0];
             const indice = enquete.hashes.findIndex(
               (h) => Buffer.from(h).equals(Buffer.from(hash || [])),
