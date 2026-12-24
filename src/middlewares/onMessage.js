@@ -32,7 +32,6 @@ import {
 } from "../utils/planos.js";
 
 // Quem clicou em "tenho código" na lista e está devendo o código.
-const aguardandoCodigo = new Map();
 // Quem pediu renovação e está escolhendo o plano pelo número.
 const escolhendoPlano = new Map();
 const aguardandoCodigo = new Map();
