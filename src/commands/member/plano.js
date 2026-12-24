@@ -60,9 +60,21 @@ export default {
     const grupo = getGrupoPlano(remoteJid) || registrarGrupo(remoteJid, nome);
 
     if (grupo.vitalicio) {
-      return await sendReply(
+      return await sendButtons({
+        text:
         `╭══─「 Plano do grupo 」─══\n┃\n┠ Grupo: ${grupo.nome}\n┠ ♾️ Plano vitalício ativo!\n┠ O MartinsBot fica neste grupo pra sempre, sem renovação.\n┃\n┠ Código de indicação deste grupo: *${grupo.codigo}*\n┠ Compartilhe o bot e ganhe desconto junto com seu amigo(a).\n┠ Toque em Compartilhar e encaminhe a mensagem que o bot mandar.\n┗════─「⚜️」─════`,
-      );
+        footer: "MartinsBot • Planos",
+        interactiveButtons: [
+          {
+            name: "quick_reply",
+            buttonParamsJson: {
+              display_text: "Compartilhar",
+              id: `${PREFIX}plano compartilhar`,
+            },
+          },
+        ],
+        viewOnce: true,
+      });
     }
 
     const precos = PLANOS.map((p) =>
