@@ -124,32 +124,32 @@ export async function conferirPlanos(socket) {
   if (!planosAtivos()) return;
   const dados = ler();
 
-  // Primeira vez com o sistema de planos: os grupos onde o bot já
-  // estava entram com prazo de graça, sem aviso imediato. O aviso
-  // de 1 semana sai quando faltar 1 semana, como nos outros.
-  if (!dados.existentesRegistrados || !Object.keys(dados.grupos).length) {
-    const todos = await socket.groupFetchAllParticipating().catch(() => ({}));
-    // Se a busca falhou ou voltou vazia (bot ainda conectando), não
-    // marca como feito: tenta de novo na próxima conferência.
-    if (!Object.keys(todos).length) return;
-    for (const grupo of Object.values(todos)) {
-      if (!dados.grupos[grupo.id]) {
-        const codigo = gerarCodigo(dados);
-        dados.grupos[grupo.id] = {
-          nome: grupo.subject || grupo.id,
-          entrouEm: Date.now(),
-          expiraEm: new Date(GRACA_ATE).getTime() + 7 * DIA,
-          vitalicio: false,
-          desconto: false,
-          avisado: false,
-          codigo,
-        };
-        dados.codigos[codigo] = grupo.id;
-      }
+  // Grupo onde o bot está e ainda não tem registro entra agora:
+  // dentro do prazo de graça, vence junto com os outros; depois
+  // dele, ganha o tempo inicial normal.
+  const todos = await socket.groupFetchAllParticipating().catch(() => ({}));
+  const fimGraca = new Date(GRACA_ATE).getTime() + 7 * DIA;
+  for (const grupo of Object.values(todos)) {
+    if (!dados.grupos[grupo.id]) {
+      const codigo = gerarCodigo(dados);
+      dados.grupos[grupo.id] = {
+        nome: grupo.subject || grupo.id,
+        entrouEm: Date.now(),
+        expiraEm:
+          Date.now() < fimGraca
+            ? fimGraca
+            : Date.now() + TEMPO_INICIAL_DIAS * DIA,
+        vitalicio: false,
+        desconto: false,
+        avisado: false,
+        codigo,
+      };
+      dados.codigos[codigo] = grupo.id;
     }
-    dados.existentesRegistrados = true;
-    salvar(dados);
   }
+  dados.existentesRegistrados = true;
+  salvar(dados);
+
   let mudou = false;
 
   for (const [jid, grupo] of Object.entries(dados.grupos)) {
