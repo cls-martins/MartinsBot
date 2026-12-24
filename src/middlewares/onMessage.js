@@ -33,6 +33,8 @@ import {
 
 // Quem clicou em "tenho código" na lista e está devendo o código.
 const aguardandoCodigo = new Map();
+// Quem pediu renovação e está escolhendo o plano pelo número.
+const escolhendoPlano = new Map();
 
 function normalizeId(jid) {
   if (!jid) return "";
@@ -233,7 +235,12 @@ export async function onMessage({ socket, event, startProcess }) {
         return;
       }
 
-      const escolha = texto.match(/^!plano escolher (2|5|v)\|(.+)$/i);
+      let escolha = texto.match(/^!plano escolher (2|5|v)\|(.+)$/i);
+      if (!escolha && /^[123]$/.test(texto) && escolhendoPlano.has(remetente)) {
+        const grupoEscolha = escolhendoPlano.get(remetente);
+        escolhendoPlano.delete(remetente);
+        escolha = [texto, ["2", "5", "v"][Number(texto) - 1], grupoEscolha];
+      }
       if (escolha) {
         const rotulo =
           escolha[1].toLowerCase() === "v"
@@ -263,34 +270,13 @@ export async function onMessage({ socket, event, startProcess }) {
         /^Quero renovar o plano do MartinsBot do grupo "(.+)"\.?$/i,
       );
       if (pedido) {
-        infoLog(`[PV] pedido reconhecido: ${pedido[1]}`);
+        escolhendoPlano.set(remetente, pedido[1]);
+        const opcoes = PLANOS.map(
+          (plano, i) =>
+            `${i + 1}️⃣ ${plano.meses ? `${plano.meses} meses` : plano.nome} — R$ ${plano.preco},00`,
+        ).join("\n");
         await socket.sendMessage(remoteJid, {
-          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}". Escolhe o plano nos botões abaixo.`,
-        });
-        infoLog("[PV] texto enviado, mandando botões");
-        const commonFunctions = loadCommonFunctions({ socket, webMessage });
-        await commonFunctions.sendButtons({
-          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
-          footer: "MartinsBot • Planos",
-          interactiveButtons: [
-            ...PLANOS.map((plano) => ({
-              name: "quick_reply",
-              buttonParamsJson: {
-                display_text: plano.meses
-                  ? `${plano.meses} meses — R$ ${plano.preco},00`
-                  : `${plano.nome} — R$ ${plano.preco},00`,
-                id: `!plano escolher ${plano.meses || "v"}|${pedido[1]}`,
-              },
-            })),
-            {
-              name: "quick_reply",
-              buttonParamsJson: {
-                display_text: "🎁 Tenho código",
-                id: `!plano tenho-codigo|${pedido[1]}`,
-              },
-            },
-          ],
-          viewOnce: true,
+          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano respondendo só o número:\n\n${opcoes}\n\n🎁 Tem código de indicação? Manda ele aqui antes de escolher: com código, ${DESCONTO_INDICACAO.meses} meses sai por R$ ${DESCONTO_INDICACAO.preco},00 e o vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
         });
         return;
       }
