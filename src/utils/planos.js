@@ -172,7 +172,16 @@ export async function conferirPlanos(socket) {
         { campo: "avisadoSemana", limite: AVISO_DIAS_ANTES * DIA, rotulo: "uma semana" },
         { campo: "avisadoDia", limite: DIA, rotulo: "um dia" },
       ];
+      // Aviso só sai a partir das 11:00, pra não cair de madrugada.
+      const horaLocal = Number(
+        new Date().toLocaleString("en-US", {
+          timeZone: "America/Sao_Paulo",
+          hour: "numeric",
+          hour12: false,
+        }),
+      );
       for (const aviso of avisos) {
+        if (horaLocal < 11) break;
         if (restante > aviso.limite || grupo[aviso.campo]) continue;
         grupo[aviso.campo] = true;
         mudou = true;
