@@ -103,6 +103,26 @@ function isMentionOrReplyToMe(webMessage, socket) {
   return isMentioned || isReplyToMe;
 }
 
+
+async function enviarBotoesPlanos(socket, remoteJid, grupo, cabecalho) {
+  await socket.sendMessage(remoteJid, {
+    replyButtons: {
+      header: { title: "Planos do MartinsBot" },
+      body: cabecalho,
+      footer: "MartinsBot • Planos",
+      buttons: [
+        ...PLANOS.map((plano) => ({
+          id: `!plano escolher ${plano.meses || "v"}|${grupo}`,
+          text: plano.meses
+            ? `${plano.meses} meses — R$ ${plano.preco},00`
+            : `${plano.nome} — R$ ${plano.preco},00`,
+        })),
+        { id: `!plano tenho-codigo|${grupo}`, text: "🎁 Tenho código" },
+      ],
+    },
+  });
+}
+
 export async function onMessage({ socket, event, startProcess }) {
   if (!event) {
     return;
