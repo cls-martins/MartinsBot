@@ -19,6 +19,7 @@ import { getInteractiveResponseId, isAtLeastMinutesInPast } from "../utils/index
 import { loadCommonFunctions } from "../utils/loadCommonFunctions.js";
 import { errorLog, infoLog } from "../utils/logger.js";
 import { recordMessageEnvelope } from "../utils/messageEnvelopeRegistry.js";
+import { registrarAtividade } from "../utils/atividade.js";
 import { hasPaymentMessage } from "../utils/paymentMessage.js";
 import { handleAfkReferences } from "./afkHandler.js";
 import { customMiddleware } from "./customMiddleware.js";
@@ -348,6 +349,15 @@ export async function onMessage({ socket, event, startProcess }) {
 
     if (isAtLeastMinutesInPast(timestamp)) {
       return;
+    }
+
+    if (!webMessage?.key?.fromMe) {
+      registrarAtividade(
+        webMessage?.key?.remoteJid,
+        webMessage?.key?.participant || webMessage?.participant,
+        webMessage?.key?.participantAlt,
+        webMessage?.pushName,
+      );
     }
 
     // Marca como lida apenas mensagens novas que mencionam ou respondem o bot.

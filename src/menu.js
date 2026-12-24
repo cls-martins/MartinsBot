@@ -54,6 +54,7 @@ export function menuMessage(groupJid) {
 ┃
 ┠ ${prefix}denunciar
 ┠ ${prefix}plano
+┠ ${prefix}ativos
 ┠ Denúncias de membros diferentes
 ┠ banem o denunciado do grupo
 ┃
