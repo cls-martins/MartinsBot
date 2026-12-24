@@ -135,6 +135,7 @@ export async function onMessage({ socket, event, startProcess }) {
         ""
       ).trim();
       const remetente = remoteJid;
+      infoLog(`[PV] ${remetente}: ${texto}`);
 
       if (
         remetente === OWNER_LID &&
