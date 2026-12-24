@@ -263,6 +263,11 @@ export async function onMessage({ socket, event, startProcess }) {
         /^Quero renovar o plano do MartinsBot do grupo "(.+)"\.?$/i,
       );
       if (pedido) {
+        infoLog(`[PV] pedido reconhecido: ${pedido[1]}`);
+        await socket.sendMessage(remoteJid, {
+          text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}". Escolhe o plano nos botões abaixo.`,
+        });
+        infoLog("[PV] texto enviado, mandando botões");
         const commonFunctions = loadCommonFunctions({ socket, webMessage });
         await commonFunctions.sendButtons({
           text: `⚜️ Olá! Recebi teu pedido de renovação do grupo "${pedido[1]}".\n\nEscolhe o plano nos botões abaixo:\n\n🎁 Com código de indicação: ${DESCONTO_INDICACAO.meses} meses por R$ ${DESCONTO_INDICACAO.preco},00 ou vitalício por R$ ${DESCONTO_INDICACAO.vitalicio},00.`,
