@@ -196,7 +196,8 @@ async function createWebp(videoPath, outputPath, duration) {
 }
 
 async function createOgg(videoPath, outputPath, duration) {
-  const seconds = duration.toFixed(3);
+  // Só os primeiros 10 segundos: passar disso faz a Baileys recusar.
+  const seconds = Math.min(duration, 9.99).toFixed(3);
 
   await runFfmpeg([
     "-i", videoPath,

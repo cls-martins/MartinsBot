@@ -185,12 +185,13 @@ export function attachSendHelpers(socket) {
       ...(await stickerSize(stickerMedia)),
     });
     Object.assign(stickerMessage.audioMessage, {
-      ptt: false,
       ...(await getAudioInfo(sound).catch(() => ({}))),
     });
-    // O Web precisa da figurinha também no campo principal; Android e iPhone leem o 134.
+    // Só no wrapper: com a figurinha também no campo principal, o
+    // WhatsApp Web e o iOS derrubam a mensagem.
+    stickerMessage.isAnimated = true;
+    delete stickerMessage.audioMessage.ptt;
     const message = {
-      stickerMessage,
       audioStickerMessage: content.audioStickerMessage,
       messageContextInfo: content.messageContextInfo,
     };

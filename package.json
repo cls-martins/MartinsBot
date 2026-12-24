@@ -20,7 +20,7 @@
     "@cacheable/node-cache": "^3.0.0",
     "@napi-rs/canvas": "^0.1.0",
     "axios": "^1.14.0",
-    "baileys": "7.2.4",
+    "baileys": "7.3.0",
     "boxen": "^8.0.1",
     "chalk": "^6.0.0",
     "correios-brasil": "^3.0.6",
