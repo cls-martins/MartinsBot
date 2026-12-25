@@ -91,6 +91,13 @@ export function registrarHistorico(mensagens) {
   }
 }
 
+export function resumoAtividade() {
+  return Object.entries(load()).map(([grupo, membros]) => [
+    grupo,
+    Object.keys(membros).filter((k) => k !== "_ids").length,
+  ]);
+}
+
 export function maisAtivos(grupo, limite = 10) {
   const data = load()[grupo] || {};
   return Object.entries(data)

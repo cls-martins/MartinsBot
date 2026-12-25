@@ -4,7 +4,7 @@ perfil, sem marcar ninguém. Quem saiu do grupo não entra.
 */
 
 import { PREFIX } from "../../config.js";
-import { maisAtivos } from "../../utils/atividade.js";
+import { maisAtivos, resumoAtividade } from "../../utils/atividade.js";
 import { knownName } from "../../utils/names.js";
 
 export default {
@@ -36,6 +36,8 @@ export default {
       [...(participantes || [])].slice(0, 5),
       "contados:",
       maisAtivos(remoteJid, 5).map((p) => p.jid),
+      "grupos:",
+      resumoAtividade(),
     );
     const lista = maisAtivos(remoteJid, 100)
       .filter((pessoa) => !participantes || participantes.has(pessoa.jid))
