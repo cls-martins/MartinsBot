@@ -8,9 +8,13 @@
 [![Node.js](https://img.shields.io/badge/Node.js-26-green?logo=node.js)](https://nodejs.org/en)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.0-purple?logo=whatsapp)](https://github.com/WhiskeySockets/Baileys)
 [![FFMPEG](https://img.shields.io/badge/FFMPEG-Latest-orange?logo=ffmpeg)](https://ffmpeg.org/)
-## Desenvolvida do zero, no vídeo
+## Créditos
+
+O código de primeira mão é do [guiireal/takeshi-bot](https://github.com/guiireal/takeshi-bot), desenvolvido do zero no vídeo:
 
 [CRIANDO UM BOT DE WHATSAPP DO ZERO (GUIA DEFINITIVO) - BASE COMPLETA + 6 COMANDOS - JAVASCRIPT](https://youtu.be/6zr2NYIYIyc)
+
+O MartinsBot é uma versão modificada dessa base, com comandos e ajustes próprios.
 
 ## 📋 Sumário
 
@@ -31,7 +35,7 @@
 # Importante!
 ## Leia o conteúdo abaixo antes de qualquer coisa.
 
-O código deste repositório está alterado para ser usado como MartinsBot. Utilize o https://github.com/cls-martins/MartinsBot como repositório de instalação de teste e repositório de auxílio, para depois aplicar a instalação através deste. 
+O código original, de primeira mão, é do https://github.com/guiireal/takeshi-bot. Este repositório é a versão alterada para ser usada como MartinsBot, com conteúdo diferente do takeshi-bot.
 ### LEIA O TUTORIAL COMPLETO! ESTÁ COM O CONTEÚDO DIFERENTE DO TAKESHI-BOT
 
 ## Sobre este projeto
