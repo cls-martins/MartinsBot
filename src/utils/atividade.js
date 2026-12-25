@@ -22,14 +22,18 @@ function load() {
   return cache;
 }
 
+function saveNow() {
+  try {
+    fs.mkdirSync(DATABASE_DIR, { recursive: true });
+    fs.writeFileSync(FILE, JSON.stringify(cache, null, 2));
+  } catch {}
+}
+
 function saveSoon() {
   if (timer) return;
   timer = setTimeout(() => {
     timer = null;
-    try {
-      fs.mkdirSync(DATABASE_DIR, { recursive: true });
-      fs.writeFileSync(FILE, JSON.stringify(cache, null, 2));
-    } catch {}
+    saveNow();
   }, 5000);
 }
 
@@ -76,11 +80,13 @@ export function registrarHistorico(mensagens) {
       Boolean(amostra.message),
     );
   }
+  let contadas = 0;
   for (const msg of mensagens || []) {
     const grupo = msg?.key?.remoteJid;
-    if (!grupo?.endsWith("@g.us") || msg?.key?.fromMe || !msg?.message) {
+    if (!grupo?.endsWith("@g.us") || msg?.key?.fromMe) {
       continue;
     }
+    contadas += 1;
     registrarAtividade(
       grupo,
       msg.key.participant,
@@ -88,6 +94,10 @@ export function registrarHistorico(mensagens) {
       msg.pushName,
       msg.key.id,
     );
+  }
+  if (contadas) {
+    console.log("[HISTORICO] contadas:", contadas);
+    saveNow();
   }
 }
 
