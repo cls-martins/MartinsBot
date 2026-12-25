@@ -16,6 +16,7 @@ import { onCall } from "./middlewares/onCall.js";
 import { onGroupParticipantsUpdate } from "./middlewares/onGroupParticipantsUpdate.js";
 import { onMessage } from "./middlewares/onMessage.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
+import { registrarHistorico } from "./utils/atividade.js";
 import { getPrefix } from "./utils/database.js";
 import { errorLog, infoLog } from "./utils/logger.js";
 import {
@@ -185,6 +186,14 @@ export function load(socket) {
         "message",
       );
     }
+  });
+
+  // Histórico antigo que o WhatsApp sincroniza: alimenta a
+  // contagem do !ativos com as mensagens de antes do comando.
+  socket.ev.on("messaging-history.set", ({ messages }) => {
+    try {
+      registrarHistorico(messages);
+    } catch {}
   });
 
   socket.ev.on("call", (calls) => {

@@ -12,10 +12,20 @@ export default {
   description: "Mostra quem é mais ativo no grupo.",
   commands: ["ativos", "atividade"],
   usage: `${PREFIX}ativos`,
-  handle: async ({ remoteJid, sendReply, socket }) => {
+  handle: async ({ remoteJid, sendReply, socket, webMessage }) => {
     if (!remoteJid.endsWith("@g.us")) {
       return await sendReply("Esse comando só funciona dentro de um grupo.");
     }
+    // Pede o histórico antigo do grupo ao WhatsApp; as mensagens
+    // chegam pelo evento de sincronização e entram na contagem.
+    try {
+      await socket.fetchMessageHistory(
+        1000,
+        webMessage.key,
+        Number(webMessage.messageTimestamp) || Math.floor(Date.now() / 1000),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    } catch {}
     // Só quem ainda está no grupo: quem saiu não entra, mesmo
     // que o bot tenha lido mensagem antiga da pessoa.
     const participantes = await socket
@@ -36,7 +46,7 @@ export default {
       return `${medalhas[i] || `${i + 1}.`} ${nome} — ${pessoa.mensagens} mensagens`;
     });
     return await sendReply(
-      `⚜️ *Mais ativos do grupo*\n\n${linhas.join("\n")}`,
+      `*Mais ativos do grupo*\n\n${linhas.join("\n")}`,
     );
   },
 };

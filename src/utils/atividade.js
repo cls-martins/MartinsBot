@@ -38,10 +38,18 @@ const numero = (jid) =>
     ? String(jid).replace(/[^0-9]/g, "")
     : null;
 
-export function registrarAtividade(grupo, participante, participanteAlt, nome) {
+export function registrarAtividade(grupo, participante, participanteAlt, nome, idMensagem) {
   if (!grupo?.endsWith("@g.us") || !participante) return;
   const data = load();
   data[grupo] = data[grupo] || {};
+  if (idMensagem) {
+    data[grupo]._ids = data[grupo]._ids || [];
+    if (data[grupo]._ids.includes(idMensagem)) return;
+    data[grupo]._ids.push(idMensagem);
+    if (data[grupo]._ids.length > 10000) {
+      data[grupo]._ids = data[grupo]._ids.slice(-10000);
+    }
+  }
   const chave = String(participante).split(":")[0];
   const atual = data[grupo][chave] || { mensagens: 0 };
   atual.mensagens += 1;
@@ -52,9 +60,26 @@ export function registrarAtividade(grupo, participante, participanteAlt, nome) {
   saveSoon();
 }
 
+export function registrarHistorico(mensagens) {
+  for (const msg of mensagens || []) {
+    const grupo = msg?.key?.remoteJid;
+    if (!grupo?.endsWith("@g.us") || msg?.key?.fromMe || !msg?.message) {
+      continue;
+    }
+    registrarAtividade(
+      grupo,
+      msg.key.participant,
+      msg.key.participantAlt,
+      msg.pushName,
+      msg.key.id,
+    );
+  }
+}
+
 export function maisAtivos(grupo, limite = 10) {
   const data = load()[grupo] || {};
   return Object.entries(data)
+    .filter(([jid]) => jid !== "_ids")
     .map(([jid, info]) => ({ jid, ...info }))
     .sort((a, b) => b.mensagens - a.mensagens)
     .slice(0, limite);

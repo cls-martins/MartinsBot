@@ -357,6 +357,7 @@ export async function onMessage({ socket, event, startProcess }) {
         webMessage?.key?.participant || webMessage?.participant,
         webMessage?.key?.participantAlt,
         webMessage?.pushName,
+        webMessage?.key?.id,
       );
     }
 
