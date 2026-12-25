@@ -193,9 +193,6 @@ export function load(socket) {
   socket.ev.on("messaging-history.set", ({ messages }) => {
     try {
       registrarHistorico(messages);
-      if (messages?.length) {
-        infoLog(`Histórico sincronizado: ${messages.length} mensagens.`);
-      }
     } catch {}
   });
 

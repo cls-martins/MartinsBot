@@ -16,22 +16,20 @@ export default {
     if (!remoteJid.endsWith("@g.us")) {
       return await sendReply("Esse comando só funciona dentro de um grupo.");
     }
-    // Pede o histórico antigo do grupo ao WhatsApp; as mensagens
-    // chegam pelo evento de sincronização e entram na contagem.
-    try {
-      await socket.fetchMessageHistory(
-        50,
-        webMessage.key,
-        (Number(webMessage.messageTimestamp) ||
-          Math.floor(Date.now() / 1000)) * 1000,
-      );
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-    } catch {}
     // Só quem ainda está no grupo: quem saiu não entra, mesmo
     // que o bot tenha lido mensagem antiga da pessoa.
     const participantes = await socket
       .groupMetadata(remoteJid)
-      .then((m) => new Set((m.participants || []).map((p) => p.id.split(":")[0])))
+      .then(
+        (m) =>
+          new Set(
+            (m.participants || []).flatMap((p) =>
+              [p.id, p.lid, p.phoneNumber]
+                .filter(Boolean)
+                .map((jid) => jid.split(":")[0]),
+            ),
+          ),
+      )
       .catch(() => null);
     const lista = maisAtivos(remoteJid, 100)
       .filter((pessoa) => !participantes || participantes.has(pessoa.jid))
