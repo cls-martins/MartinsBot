@@ -31,6 +31,12 @@ export default {
           ),
       )
       .catch(() => null);
+    console.log(
+      "[ATIVOS] participantes:",
+      [...(participantes || [])].slice(0, 5),
+      "contados:",
+      maisAtivos(remoteJid, 5).map((p) => p.jid),
+    );
     const lista = maisAtivos(remoteJid, 100)
       .filter((pessoa) => !participantes || participantes.has(pessoa.jid))
       .slice(0, 10);
