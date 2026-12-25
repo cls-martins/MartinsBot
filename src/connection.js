@@ -147,8 +147,10 @@ export async function connect() {
       autoConnect: false,
       emitOwnEvents: false,
       markOnlineOnConnect: false,
-      syncFullHistory: false,
-      shouldSyncHistoryMessage: () => false,
+      // Histórico ligado pra contagem do !ativos enxergar as
+      // mensagens antigas dos grupos.
+      syncFullHistory: true,
+      shouldSyncHistoryMessage: () => true,
     }),
   );
 
