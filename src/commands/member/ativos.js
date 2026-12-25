@@ -20,9 +20,10 @@ export default {
     // chegam pelo evento de sincronização e entram na contagem.
     try {
       await socket.fetchMessageHistory(
-        1000,
+        50,
         webMessage.key,
-        Number(webMessage.messageTimestamp) || Math.floor(Date.now() / 1000),
+        (Number(webMessage.messageTimestamp) ||
+          Math.floor(Date.now() / 1000)) * 1000,
       );
       await new Promise((resolve) => setTimeout(resolve, 3000));
     } catch {}
