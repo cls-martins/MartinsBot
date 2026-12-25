@@ -212,7 +212,7 @@ O prefixo padrão definido no config.js é ${PREFIX}`,
       errorLog(
         `Desconexão fatal (${statusCode}). Não vou tentar reconectar automaticamente.`,
       );
-      await socket.destroy().catch(() => {});
+      try { socket.destroy(); } catch {}
       return;
     }
 
@@ -223,7 +223,7 @@ O prefixo padrão definido no config.js é ${PREFIX}`,
     warningLog(
       `Conexão caiu (${statusCode ?? "sem código"}). Reconectando em ${Math.round(waitMs / 1000)}s (tentativa ${reconnectAttempts})...`,
     );
-    await socket.destroy().catch(() => {});
+    try { socket.destroy(); } catch {}
     setTimeout(() => {
       connect().catch((error) =>
         errorLog(`Falha ao reconectar: ${error.message}`),
