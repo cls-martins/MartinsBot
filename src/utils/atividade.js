@@ -61,6 +61,21 @@ export function registrarAtividade(grupo, participante, participanteAlt, nome, i
 }
 
 export function registrarHistorico(mensagens) {
+  const amostra = (mensagens || []).find((m) => m?.key?.remoteJid?.endsWith("@g.us"));
+  if (amostra) {
+    console.log(
+      "[HISTORICO]",
+      mensagens.length,
+      "grupo:",
+      amostra.key.remoteJid,
+      "participante:",
+      amostra.key.participant,
+      "fromMe:",
+      amostra.key.fromMe,
+      "temMensagem:",
+      Boolean(amostra.message),
+    );
+  }
   for (const msg of mensagens || []) {
     const grupo = msg?.key?.remoteJid;
     if (!grupo?.endsWith("@g.us") || msg?.key?.fromMe || !msg?.message) {
