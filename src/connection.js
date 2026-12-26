@@ -129,11 +129,11 @@ async function askPhoneNumber() {
 
 let reconnectAttempts = 0;
 
-export async function connect() {
+export async function connect(numeroPareamento = null) {
   const auth = await createAuthState();
   const { version } = await fetchLatestBaileysVersion();
   const registered = Boolean(auth.state.creds.registered);
-  const phoneNumber = registered ? null : await askPhoneNumber();
+  const phoneNumber = registered ? null : numeroPareamento || (await askPhoneNumber());
 
   const socket = attachSendHelpers(
     makeWASocket({
@@ -225,7 +225,7 @@ O prefixo padrão definido no config.js é ${PREFIX}`,
     // Não chama socket.destroy(): a conexão já caiu e fechar de
     // novo lança "Socket destroyed" por dentro da Baileys.
     setTimeout(() => {
-      connect().catch((error) =>
+      connect(phoneNumber).catch((error) =>
         errorLog(`Falha ao reconectar: ${error.message}`),
       );
     }, waitMs);
